@@ -1,0 +1,3277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tiến Lên Miền Nam V3 - Đếm Lá & Trợ Lý Trực Quan</title>
+  <style>
+    /* ==========================================================================
+       1. BIẾN MÀU SẮC & THIẾT LẬP CƠ BẢN (DARK LUXURY CASINO)
+       ========================================================================== */
+    :root {
+      --bg-table-center: #134e37;
+      --bg-table-edge: #061c13;
+      --hud-bg: rgba(11, 18, 28, 0.88);
+      --hud-border: rgba(255, 255, 255, 0.14);
+      --gold: #f5c542;
+      --gold-dim: rgba(245, 197, 66, 0.28);
+      --green-safe: #22c55e;
+      --yellow-warn: #eab308;
+      --red-danger: #ef4444;
+      --card-bg: #f8fafc;
+      --card-border: #cbd5e1;
+      --suit-black: #18181b;
+      --suit-red: #dc2626;
+      --card-h: clamp(66px, 22.5vh, 114px);
+      --card-w: calc(var(--card-h) * 0.71);
+      --mini-card-h: clamp(46px, 14.5vh, 76px);
+      --mini-card-w: calc(var(--mini-card-h) * 0.71);
+      --font-main: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: #04120c;
+      color: #f1f5f9;
+      touch-action: manipulation;
+    }
+
+    /* ==========================================================================
+       2. BỐ CỤC BÀN CHƠI XOAY NGANG (LANDSCAPE MOBILE-FIRST)
+       ========================================================================== */
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(ellipse at 50% 46%, var(--bg-table-center) 0%, #0a2d1f 60%, var(--bg-table-edge) 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    #game-container::before {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      border-radius: 32px;
+      border: 1.5px solid var(--gold-dim);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================================================
+       3. THANH CÔNG CỤ GÓC TRÊN PHẢI
+       ========================================================================== */
+    #top-right-controls {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 30;
+    }
+
+    .icon-btn {
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover { background: rgba(30, 41, 59, 0.95); }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.primary {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fff;
+    }
+
+    /* ==========================================================================
+       4. HUD TRỢ LÝ GHI NHỚ & XÁC SUẤT TRỰC QUAN (GÓC TRÊN TRÁI)
+       ========================================================================== */
+    #assistant-wrapper {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: min(295px, 44vw);
+    }
+
+    #assistant-toggle-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 5px 10px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      font-size: 12px;
+      transition: border-color 0.2s;
+    }
+
+    #assistant-toggle-bar:hover { border-color: var(--gold); }
+
+    .mini-pigs-summary {
+      display: flex;
+      gap: 3px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .mini-pig-dot {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .mini-pig-dot.gone {
+      opacity: 0.28;
+      text-decoration: line-through;
+    }
+    .mini-pig-dot.red { color: #f87171; }
+    .mini-pig-dot.black { color: #e2e8f0; }
+
+    .mini-prob-pill {
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+    }
+
+    #assistant-panel {
+      margin-top: 6px;
+      width: min(290px, 44vw);
+      max-height: calc(100dvh - 140px);
+      overflow-y: auto;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      padding: 9px 10px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      transform-origin: top left;
+      scrollbar-width: thin;
+    }
+
+    #assistant-panel.collapsed {
+      opacity: 0;
+      transform: scale(0.92) translateY(-6px);
+      pointer-events: none;
+      position: absolute;
+      visibility: hidden;
+    }
+
+    .hud-section {
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hud-section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .hud-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .tracker-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tracker-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tracker-rank-label {
+      width: 18px;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--gold);
+      text-align: center;
+    }
+
+    .tracker-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      flex: 1;
+    }
+
+    .t-card {
+      position: relative;
+      background: #f1f5f9;
+      color: var(--suit-black);
+      border-radius: 5px;
+      padding: 2px 3px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      transition: all 0.25s;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .t-card.suit-red { color: var(--suit-red); }
+    .t-card.is-played {
+      opacity: 0.26;
+      background: #334155;
+      color: #94a3b8;
+      text-decoration: line-through;
+      border-color: transparent;
+    }
+    .t-card.is-inhand {
+      opacity: 0.45;
+      background: #1e293b;
+      color: #86efac;
+      text-decoration: line-through;
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+    .t-card.is-inhand::after {
+      content: 'Tay';
+      position: absolute;
+      top: -4px;
+      right: -2px;
+      font-size: 7px;
+      background: #15803d;
+      color: #fff;
+      padding: 0 2px;
+      border-radius: 3px;
+      text-decoration: none;
+    }
+
+    .threat-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+
+    .threat-cell {
+      position: relative;
+      border-radius: 6px;
+      padding: 3px 2px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .threat-cell.level-safe {
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .threat-cell.level-warn {
+      border-color: rgba(234, 179, 8, 0.75);
+      background: rgba(234, 179, 8, 0.16);
+    }
+    .threat-cell.level-danger {
+      border-color: rgba(239, 68, 68, 0.9);
+      background: rgba(239, 68, 68, 0.22);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.25);
+    }
+
+    .threat-rank {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .threat-cell.has-played .threat-rank {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+      text-decoration-color: #ef4444;
+      opacity: 0.65;
+    }
+
+    .threat-dots {
+      display: flex;
+      justify-content: center;
+      gap: 2px;
+      margin-top: 2px;
+    }
+    .t-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .t-dot.on.safe { background: var(--green-safe); }
+    .t-dot.on.warn { background: var(--yellow-warn); }
+    .t-dot.on.danger { background: var(--red-danger); }
+
+    .threat-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .opp-mini-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .opp-mini-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      padding: 3px 4px;
+      text-align: center;
+      font-size: 10px;
+    }
+    .opp-mini-box strong {
+      display: block;
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    .prob-bar-wrap {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .prob-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .prob-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.3s ease;
+    }
+    .tip-text {
+      margin-top: 5px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: #cbd5e1;
+    }
+
+    /* ==========================================================================
+       5. VỊ TRÍ 4 NGƯỜI CHƠI (BOT TRÁI - TRÊN - PHẢI, BẠN DƯỚI)
+       ========================================================================== */
+    .seat {
+      position: absolute;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s;
+    }
+
+    .seat-top {
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .seat-left {
+      top: 54%;
+      left: 14px;
+      transform: translateY(-50%);
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .seat-right {
+      top: 46%;
+      right: 14px;
+      transform: translateY(-50%);
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .player-badge {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 5px 10px;
+      backdrop-filter: blur(6px);
+      min-width: 115px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .seat.is-turn .player-badge {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.55);
+    }
+
+    .seat.is-passed .player-badge {
+      opacity: 0.5;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #334155, #1e293b);
+      border: 1.5px solid var(--gold-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .p-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+    .p-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .p-score {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .p-score.neg {
+      color: #fca5a5;
+    }
+
+    .bot-cards-indicator {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 44px;
+      background: linear-gradient(135deg, #1e3a8a, #172554);
+      border: 1.5px solid #93c5fd;
+      border-radius: 6px;
+      box-shadow: 2px 2px 0 #0f172a, 4px 4px 8px rgba(0, 0, 0, 0.45);
+      font-weight: 900;
+      font-size: 15px;
+      color: #fff;
+    }
+    .bot-cards-indicator::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px dashed rgba(147, 197, 253, 0.45);
+      border-radius: 3px;
+    }
+    .bot-cards-indicator.danger-low {
+      background: linear-gradient(135deg, #991b1b, #450a0a);
+      border-color: #fca5a5;
+      animation: pulseLow 1s infinite;
+    }
+
+    @keyframes pulseLow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .status-bubble {
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .status-bubble.show { opacity: 1; }
+    .status-bubble.pass { color: #94a3b8; border-color: #475569; }
+    .status-bubble.bomb { color: #f87171; border-color: #ef4444; background: #450a0a; }
+
+    /* ==========================================================================
+       6. KHU VỰC GIỮA BÀN V3: HIỆU ỨNG HƯỚNG BAY & PHÂN TÁCH CŨ - MỚI
+       ========================================================================== */
+    #center-arena {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(58vw, 500px);
+      height: clamp(105px, 30vh, 175px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    #table-cards-layer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .played-group {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .played-cards-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+    }
+
+    .played-owner-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 99px;
+      background: rgba(10, 18, 28, 0.88);
+      color: var(--gold);
+      border: 1px solid rgba(245, 197, 66, 0.55);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      letter-spacing: 0.2px;
+    }
+
+    .played-group.previous {
+      z-index: 1;
+      opacity: 0.35;
+      transform: translate(-82px, -24px) scale(0.8);
+      filter: saturate(0.65);
+      animation: moveToCorner 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .played-group.previous .played-owner-tag {
+      opacity: 0.7;
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+      font-size: 10px;
+    }
+
+    @keyframes moveToCorner {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.05);
+        filter: saturate(1);
+      }
+      100% {
+        opacity: 0.35;
+        transform: translate(-82px, -24px) scale(0.8);
+        filter: saturate(0.65);
+      }
+    }
+
+    .played-group.current {
+      z-index: 6;
+      transform: translate(0, 0) scale(1.05);
+    }
+
+    .played-group.current .played-cards-row {
+      padding: 3px;
+      background: rgba(245, 197, 66, 0.14);
+      box-shadow: 0 0 22px rgba(245, 197, 66, 0.52), 0 0 8px rgba(255, 255, 255, 0.28);
+      border: 1.5px solid rgba(245, 197, 66, 0.72);
+    }
+
+    .played-group.current .card {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .played-group.current.from-seat-0 {
+      animation: flyFromSeat0 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards;
+    }
+    .played-group.current.from-seat-1 {
+      animation: flyFromSeat1 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards;
+    }
+    .played-group.current.from-seat-2 {
+      animation: flyFromSeat2 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards;
+    }
+    .played-group.current.from-seat-3 {
+      animation: flyFromSeat3 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.12) forwards;
+    }
+
+    @keyframes flyFromSeat0 {
+      0% { opacity: 0; transform: translate(0, 95px) scale(0.88); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1.05); }
+    }
+    @keyframes flyFromSeat1 {
+      0% { opacity: 0; transform: translate(-155px, 12px) scale(0.75); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1.05); }
+    }
+    @keyframes flyFromSeat2 {
+      0% { opacity: 0; transform: translate(0, -95px) scale(0.75); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1.05); }
+    }
+    @keyframes flyFromSeat3 {
+      0% { opacity: 0; transform: translate(155px, 0) scale(0.75); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1.05); }
+    }
+
+    #table-hint-badge {
+      position: absolute;
+      bottom: -10px;
+      background: rgba(0, 0, 0, 0.58);
+      padding: 3px 12px;
+      border-radius: 99px;
+      font-size: 11px;
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+    }
+
+    #center-banner {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.95), rgba(127, 29, 29, 0.95));
+      border: 2px solid var(--gold);
+      color: #fff;
+      padding: 8px 22px;
+      border-radius: 16px;
+      font-size: clamp(16px, 3vw, 24px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      text-align: center;
+    }
+    #center-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* ==========================================================================
+       7. LÁ BÀI PHẲNG SẮC NÉT & KHU VỰC TAY NGƯỜI CHƠI
+       ========================================================================== */
+    .card {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 8px;
+      box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      color: var(--suit-black);
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s, filter 0.16s;
+      cursor: pointer;
+    }
+
+    .card.suit-red { color: var(--suit-red); }
+
+    .card.mini {
+      width: var(--mini-card-w);
+      height: var(--mini-card-h);
+      padding: 3px 4px;
+      border-radius: 6px;
+      cursor: default;
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.95;
+      width: fit-content;
+    }
+    .card-rank {
+      font-size: clamp(14px, 3vh, 21px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .card.mini .card-rank {
+      font-size: clamp(11px, 2.2vh, 16px);
+    }
+    .card-suit-sm {
+      font-size: clamp(11px, 2.2vh, 15px);
+    }
+    .card.mini .card-suit-sm {
+      font-size: clamp(9px, 1.8vh, 12px);
+    }
+
+    .card-center-suit {
+      position: absolute;
+      top: 54%;
+      left: 52%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(24px, 5.5vh, 40px);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+    .card.mini .card-center-suit {
+      font-size: clamp(16px, 3.6vh, 26px);
+    }
+
+    #bottom-player-zone {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      padding: 0 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    #human-info-col {
+      position: static;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: auto;
+      min-width: 112px;
+    }
+
+    #human-hand-container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 18px 8px 2px 8px;
+      pointer-events: auto;
+      overflow: visible;
+      touch-action: none;
+    }
+
+    #human-hand-container .card {
+      margin-left: calc(var(--card-w) * -0.42);
+    }
+    #human-hand-container .card:first-child {
+      margin-left: 0;
+    }
+
+    #human-hand-container .card.selected {
+      transform: translateY(-20px);
+      box-shadow: 0 10px 20px rgba(245, 197, 66, 0.45);
+      border-color: var(--gold);
+      z-index: 5;
+    }
+
+    #human-hand-container .card.deal-anim {
+      animation: dealCard 0.35s ease-out backwards;
+    }
+
+    @keyframes dealCard {
+      from { opacity: 0; transform: translateY(-80px) scale(0.7); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .played-cards-row .card {
+      margin-left: calc(var(--mini-card-w) * -0.42);
+    }
+    .played-cards-row .card:first-child {
+      margin-left: 0;
+    }
+
+    /* ==========================================================================
+       8. CỤM NÚT ĐIỀU KHIỂN TO RÕ Ở GÓC PHẢI DƯỚI
+       ========================================================================== */
+    #action-controls {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 7px;
+      pointer-events: auto;
+      align-items: end;
+      background: rgba(9, 15, 24, 0.65);
+      padding: 7px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+    }
+
+    .act-btn {
+      border: none;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: clamp(12px, 2.2vh, 15px);
+      padding: clamp(8px, 1.8vh, 12px) clamp(12px, 2vw, 18px);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s, filter 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .act-btn:active:not(:disabled) { transform: scale(0.94); }
+    .act-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    #btn-sort { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    #btn-hint { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    #btn-pass { background: linear-gradient(135deg, #64748b, #475569); }
+    #btn-play {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4);
+    }
+    #btn-play.ready { animation: pulsePlay 1.4s infinite; }
+    @keyframes pulsePlay {
+      0%, 100% { box-shadow: 0 4px 14px rgba(34, 197, 94, 0.4); }
+      50% { box-shadow: 0 4px 22px rgba(74, 222, 128, 0.8); }
+    }
+
+    /* ==========================================================================
+       9. MODAL TỔNG KẾT VÁN & LUẬT CHƠI & CẢNH BÁO XOAY NGANG
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: min(700px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1.5px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 8px;
+    }
+    .modal-header h2 {
+      font-size: 18px;
+      color: var(--gold);
+    }
+
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+    .result-table th, .result-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: left;
+    }
+    .result-table th {
+      color: #94a3b8;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .score-pos { color: #4ade80; font-weight: 800; }
+    .score-neg { color: #f87171; font-weight: 800; }
+
+    .remaining-hand-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .chip-card {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .chip-card.red { color: #dc2626; }
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #toast {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--gold);
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+      z-index: 90;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #rotate-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #06140e;
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    @media (orientation: portrait) and (max-width: 767px) {
+      #rotate-overlay.active { display: flex; }
+    }
+
+    @media (max-height: 430px) {
+      .player-badge { padding: 3px 8px; min-width: 96px; }
+      .avatar { width: 26px; height: 26px; font-size: 13px; }
+      .p-name { font-size: 11px; }
+      .bot-cards-indicator { width: 28px; height: 36px; font-size: 13px; }
+      #human-hand-container { padding-top: 12px; }
+      #human-hand-container .card.selected { transform: translateY(-14px); }
+      .played-group.previous { transform: translate(-54px, -18px) scale(0.8); }
+    }
+	
+    /* ==========================================================================
+       10. DẢI THÔNG ĐIỆP NHẮC NHỞ TRƯỢT XUỐNG & TỰ ẨN (PHƯƠNG ÁN 1)
+       ========================================================================== */
+    #mindful-ribbon {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translate(-50%, -22px);
+      max-width: min(560px, 86vw);
+      background: rgba(11, 18, 28, 0.92);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: clamp(10.5px, 1.9vh, 12px);
+      line-height: 1.35;
+      text-align: center;
+      z-index: 45;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #mindful-ribbon.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-height: 430px) {
+      #mindful-ribbon { top: 44px; padding: 4px 12px; font-size: 10px; }
+    }
+	
+  </style>
+</head>
+<body>
+  <!-- CẢNH BÁO XOAY NGANG CHO ĐIỆN THOẠI -->
+  <div id="rotate-overlay" class="active">
+    <div style="font-size: 48px;">📱↻</div>
+    <h2 style="color: var(--gold);">Vui lòng xoay ngang điện thoại</h2>
+    <p style="font-size: 13px; color: #cbd5e1; max-width: 280px;">
+      Giao diện Tiến Lên Miền Nam & Bảng Trợ Lý được tối ưu cho màn hình ngang (16:9 / 20:9).
+    </p>
+    <button class="icon-btn primary" onclick="document.getElementById('rotate-overlay').classList.remove('active')">
+      Vẫn tiếp tục chơi
+    </button>
+  </div>
+
+  <!-- BÀN CHƠI CHÍNH -->
+  <div id="game-container">
+    <!-- BẢNG TRỢ LÝ TRỰC QUAN (HUD GÓC TRÊN TRÁI) -->
+    <div id="assistant-wrapper">
+      <div id="assistant-toggle-bar" title="Bấm để mở rộng / thu gọn Trợ lý">
+        <span>🧠 <strong>Trợ Lý</strong></span>
+        <div class="mini-pigs-summary" id="mini-pigs-summary"></div>
+        <span class="mini-prob-pill" id="mini-prob-pill">Chặn: 0%</span>
+        <span id="assistant-arrow" style="font-size:10px; color:#94a3b8;">▼</span>
+      </div>
+
+      <div id="assistant-panel">
+        <div class="hud-section">
+          <div class="hud-title">
+            <span>1. Theo Dõi Bài Lớn (Còn ở ngoài)</span>
+            <span id="pigs-left-badge" style="color:#f87171;">4 Heo</span>
+          </div>
+          <div class="tracker-rows" id="high-card-tracker"></div>
+        </div>
+
+        <div class="hud-section">
+          <div class="hud-title">
+            <span>2. Sơ Đồ Hàng & Bộ (3 → A)</span>
+            <span id="bomb-risk-badge" style="color:#eab308;">Đang quét</span>
+          </div>
+          <div class="threat-grid" id="threat-grid"></div>
+          <div class="threat-legend">
+            <span>🟢 An toàn</span>
+            <span>🟡 Nghi 3 đôi thông</span>
+            <span>🔴 Nguy cơ Tứ quý</span>
+          </div>
+        </div>
+
+        <div class="hud-section">
+          <div class="hud-title">
+            <span>3. Xác Suất Bị Chặn & Đối Thủ</span>
+          </div>
+          <div class="opp-mini-row" id="opp-mini-row"></div>
+          <div class="prob-bar-wrap">
+            <div class="prob-header">
+              <span id="prob-label">Khả năng đối thủ chặn:</span>
+              <span id="prob-value" style="color:var(--gold);">0%</span>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill" id="prob-fill"></div>
+            </div>
+            <div class="tip-text" id="assistant-tip">Chọn bài hoặc xem nước đi trên bàn để phân tích.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THANH CÔNG CỤ GÓC TRÊN PHẢI -->
+    <div id="top-right-controls">
+      <button class="icon-btn" id="btn-scoreboard" title="Xem bảng điểm phiên chơi">🏆 Điểm</button>
+      <button class="icon-btn" id="btn-sound" title="Bật/Tắt âm thanh">🔊 Âm</button>
+      <button class="icon-btn" id="btn-rules" title="Xem luật Đếm lá & Chặt">📜 Luật</button>
+      <button class="icon-btn primary" id="btn-new-game" title="Chia ván mới (Giữ điểm tích lũy)">🔄 Ván mới</button>
+    </div>
+
+    <!-- VỊ TRÍ 3 BOT (TRÊN - TRÁI - PHẢI) -->
+    <div class="seat seat-top" id="seat-2">
+      <div class="player-badge">
+        <div class="avatar">👩🏻</div>
+        <div class="p-info">
+          <span class="p-name">Cô Tư</span>
+          <span class="p-score" id="score-2">0 điểm</span>
+        </div>
+        <div class="status-bubble" id="status-2"></div>
+      </div>
+      <div class="bot-cards-indicator" id="cards-count-2">13</div>
+    </div>
+
+    <div class="seat seat-left" id="seat-1">
+      <div class="bot-cards-indicator" id="cards-count-1">13</div>
+      <div class="player-badge">
+        <div class="avatar">🤠</div>
+        <div class="p-info">
+          <span class="p-name">Bác Ba</span>
+          <span class="p-score" id="score-1">0 điểm</span>
+        </div>
+        <div class="status-bubble" id="status-1"></div>
+      </div>
+    </div>
+
+    <div class="seat seat-right" id="seat-3">
+      <div class="bot-cards-indicator" id="cards-count-3">13</div>
+      <div class="player-badge">
+        <div class="avatar">🕶️</div>
+        <div class="p-info">
+          <span class="p-name">Chú Năm</span>
+          <span class="p-score" id="score-3">0 điểm</span>
+        </div>
+        <div class="status-bubble" id="status-3"></div>
+      </div>
+    </div>
+
+    <!-- VÙNG ĐÁNH BÀI GIỮA BÀN -->
+    <div id="center-arena">
+      <div id="table-cards-layer"></div>
+      <div id="table-hint-badge">Ván đầu tiên - Ai cầm 3♠ đi trước</div>
+    </div>
+
+    <div id="center-banner">CHẶT HEO!</div>
+
+    <!-- KHU VỰC NGƯỜI CHƠI (DƯỚI) -->
+    <div id="bottom-player-zone">
+      <div id="human-info-col" class="seat" data-seat="0">
+        <div class="player-badge" id="seat-0-badge">
+          <div class="avatar">👑</div>
+          <div class="p-info">
+            <span class="p-name">Bạn</span>
+            <span class="p-score" id="score-0">0 điểm</span>
+          </div>
+          <div class="status-bubble" id="status-0"></div>
+        </div>
+      </div>
+
+      <div id="human-hand-container"></div>
+
+      <div id="action-controls">
+        <button class="act-btn" id="btn-sort" title="Đổi kiểu xếp bài">🔀 Xếp bài</button>
+        <button class="act-btn" id="btn-hint" title="Gợi ý nước đi hợp lệ">💡 Gợi ý</button>
+        <button class="act-btn" id="btn-pass">🚫 Bỏ lượt</button>
+        <button class="act-btn" id="btn-play">🃏 Đánh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toast">Thông báo</div>
+  
+  <!-- DẢI THÔNG ĐIỆP NHẮC NHỞ LỊCH SỰ -->
+  <div id="mindful-ribbon">
+    💡 Giải trí lành mạnh &amp; luyện trí nhớ — Trợ lý chỉ giúp bạn rèn tư duy quan sát, không biến người thông minh như bạn thành 'Thần Bài'. Nói không với sát phạt đỏ đen vi phạm pháp luật nhé!
+  </div>
+ 
+
+  <!-- MODAL KẾT QUẢ VÁN & BẢNG ĐIỂM PHIÊN -->
+  <div class="modal-overlay" id="result-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="result-title">🏆 Bảng Điểm Tích Lũy (Đếm Lá)</h2>
+        <span id="result-subtitle" style="font-size:12px; color:#cbd5e1;">Duy trì xuyên suốt phiên chơi</span>
+      </div>
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>Người chơi</th>
+            <th>Bài còn lại</th>
+            <th>Thối / Phạt</th>
+            <th>Điểm ván</th>
+            <th>Tổng phiên</th>
+          </tr>
+        </thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button class="icon-btn" id="btn-reset-session" style="color:#fca5a5; border-color:rgba(248,113,113,0.35);">
+          🗑️ Xóa điểm phiên
+        </button>
+        <div style="display:flex; gap:8px;">
+          <button class="icon-btn" id="btn-close-result">Đóng</button>
+          <button class="icon-btn primary" id="btn-next-round">▶ Chơi ván tiếp theo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LUẬT CHƠI -->
+  <div class="modal-overlay" id="rules-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📜 Luật Tiến Lên Miền Nam V3 (Đếm Lá)</h2>
+        <button class="icon-btn" id="btn-close-rules">✕ Đóng</button>
+      </div>
+      <div style="font-size: 12.5px; line-height: 1.55; color: #cbd5e1; display: grid; gap: 8px;">
+        <p><strong>• Luật đi trước:</strong> Ván đầu tiên khi mở app, người cầm <strong>3♠</strong> bắt buộc đi trước và nước đi đầu phải chứa <strong>3♠</strong>. Từ ván thứ 2 trở đi, người về nhất ván trước được quyền đi trước tự do.</p>
+        <p><strong>• Thứ tự bài:</strong> 3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2 (Heo). Chất: ♠ &lt; ♣ &lt; ♦ &lt; ♥.</p>
+        <p><strong>• Bộ hợp lệ:</strong> Rác (1 lá), Đôi, Sám cô, Sảnh (từ 3 lá liên tiếp, không chứa 2), Đôi thông (từ 3 đôi liên tiếp, không chứa 2), Tứ quý.</p>
+        <p><strong>• Luật chặt hàng:</strong>
+          <br>– <em>Đè Heo thông thường:</em> 1 lá Heo lớn hơn đè 1 lá Heo nhỏ hơn, hoặc Đôi Heo lớn hơn đè Đôi Heo nhỏ hơn là <strong>đè bài bình thường (0 điểm phạt)</strong>.
+          <br>– <em>Chặt hàng (có thưởng/phạt):</em> Chỉ tính Chặt khi dùng <strong>3 đôi thông</strong>, <strong>Tứ quý</strong>, hoặc <strong>4 đôi thông</strong> để chặn 1 Heo, Đôi Heo hoặc Hàng nhỏ hơn.
+        </p>
+        <p><strong>• Tính điểm Đếm lá & Tích lũy phiên:</strong> Người về nhất ăn toàn bộ lá thua của 3 người còn lại (mỗi lá = -1đ). Thối Heo đen: -3đ, Heo đỏ: -6đ, Hàng (3 đôi thông / Tứ quý / 4 đôi thông): -5đ/bộ. Điểm được lưu suốt phiên chơi.</p>
+        <p><strong>• Chọn bài thông minh:</strong> Khi trên bàn có Đôi, Sám hoặc Sảnh, chạm 1 lá bất kỳ sẽ tự động nhấc cả bộ tương ứng chặn được bài bàn; chạm lại hoặc lướt để điều chỉnh thủ công.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * TIẾN LÊN MIỀN NAM V3 - ĐẾM LÁ (KIẾN TRÚC MODULE HÓA TRONG 1 FILE)
+     * ----------------------------------------------------------------------------
+     *   0. SoundManager   : Âm thanh tổng hợp Web Audio API.
+     *   1. DeckAuditor    : Kiểm tra ngầm 52 lá & phát hiện trùng bài qua Console.
+     *   2. GameEngine     : Bộ bài 52 lá, luật 3♠, chặt hàng chuẩn, điểm phiên.
+     *   3. BotAI          : Trí tuệ nhân tạo cho 3 Bot (không đọc trộm bài đối thủ).
+     *   4. VisualAssistant: Trợ lý ghi nhớ & xác suất siêu bội công bằng.
+     *   5. UIManager      : Giao diện, chọn bài thông minh, sửa triệt để lỗi vòng.
+     * ============================================================================
+     */
+
+    /* ==========================================================================
+       MODULE 0: SOUND MANAGER
+       ========================================================================== */
+    class SoundManager {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      initCtx() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playTone(freq, duration = 0.08, type = 'sine', volume = 0.08) {
+        if (!this.enabled) return;
+        try {
+          this.initCtx();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      playSelect() { this.playTone(540, 0.045, 'triangle', 0.05); }
+      playCard() { this.playTone(300, 0.09, 'sine', 0.11); }
+      playPass() { this.playTone(190, 0.09, 'sine', 0.06); }
+      playBomb() {
+        this.playTone(150, 0.18, 'sawtooth', 0.12);
+        setTimeout(() => this.playTone(240, 0.22, 'square', 0.1), 90);
+      }
+      playWin() {
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.18, 'triangle', 0.1), idx * 90);
+        });
+      }
+    }
+
+    /* ==========================================================================
+       MODULE 1: DECK AUDITOR (KIỂM TRA TRÙNG BÀI NGẦM QUA CONSOLE - F12)
+       ========================================================================== */
+    class DeckAuditor {
+      static audit(engine, contextLabel = 'Kiểm tra') {
+        const seen = new Map();
+        const duplicates = [];
+        let totalCards = 0;
+
+        const registerCard = (card, location) => {
+          if (!card) return;
+          totalCards++;
+          const key = `${card.rank}-${card.suit}`;
+          const label = `${card.rankName}${card.suitSymbol} (id:${card.id})`;
+          if (seen.has(key)) {
+            seen.get(key).push({ location, label });
+            duplicates.push({ key, label, locations: seen.get(key).map(x => x.location) });
+          } else {
+            seen.set(key, [{ location, label }]);
+          }
+        };
+
+        engine.players.forEach(p => {
+          p.hand.forEach(card => registerCard(card, `Tay ${p.name}`));
+        });
+
+        engine.playedCards.forEach(card => registerCard(card, 'Bài đã đánh (Lịch sử bàn)'));
+
+        const tableErrors = [];
+        if (engine.tableCombo && engine.tableCombo.cards) {
+          const playedIdSet = new Set(engine.playedCards.map(c => c.id));
+          const handIdSet = new Set(engine.players.flatMap(p => p.hand.map(c => c.id)));
+          engine.tableCombo.cards.forEach(c => {
+            if (!playedIdSet.has(c.id)) {
+              tableErrors.push(`Lá trên bàn ${c.rankName}${c.suitSymbol} không có trong playedCards`);
+            }
+            if (handIdSet.has(c.id)) {
+              tableErrors.push(`Lá trên bàn ${c.rankName}${c.suitSymbol} vẫn còn trên tay người chơi!`);
+            }
+          });
+        }
+
+        const missingCards = [];
+        for (let id = 0; id < 52; id++) {
+          const r = Math.floor(id / 4);
+          const s = id % 4;
+          const key = `${r}-${s}`;
+          if (!seen.has(key)) {
+            missingCards.push(`${GameEngine.RANK_NAMES[r]}${GameEngine.SUIT_SYMBOLS[s]}`);
+          }
+        }
+
+        const isValid = totalCards === 52 && duplicates.length === 0 && missingCards.length === 0 && tableErrors.length === 0;
+
+        if (isValid) {
+          console.log(
+            `%c[Audit OK] 52 lá hợp lệ, không trùng lặp (${contextLabel})`,
+            'color: #22c55e; font-size: 11px;'
+          );
+        } else {
+          console.error(`[CẢNH BÁO TRÙNG BÀI] Lỗi tại bước: ${contextLabel}`, {
+            tongSoLa: totalCards,
+            laBiTrung: duplicates,
+            laBiThieu: missingCards,
+            loiDongBoBan: tableErrors
+          });
+        }
+
+        return isValid;
+      }
+    }
+
+    /* ==========================================================================
+       MODULE 2: GAME ENGINE (BỘ BÀI, LUẬT TLMN CHUẨN, PHÂN BIỆT ĐÈ HEO & CHẶT HEO)
+       ========================================================================== */
+    class GameEngine {
+      static RANK_NAMES = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+      static SUIT_SYMBOLS = ['♠', '♣', '♦', '♥'];
+      static SESSION_SCORE_KEY = 'tlmn_v2_session_scores';
+      static COMBO_TYPES = {
+        SINGLE: 'SINGLE',
+        PAIR: 'PAIR',
+        TRIPLE: 'TRIPLE',
+        STRAIGHT: 'STRAIGHT',
+        FOUR_OF_A_KIND: 'FOUR_OF_A_KIND',
+        CONSECUTIVE_PAIRS: 'CONSECUTIVE_PAIRS'
+      };
+
+      constructor() {
+        const savedScores = this.loadSessionScores();
+        this.players = [
+          { id: 0, name: 'Bạn', isBot: false, hand: [], score: savedScores[0], passed: false, skippedForCurrentPlay: false, playedCount: 0, cutBonus: 0 },
+          { id: 1, name: 'Bác Ba', isBot: true, hand: [], score: savedScores[1], passed: false, skippedForCurrentPlay: false, playedCount: 0, cutBonus: 0 },
+          { id: 2, name: 'Cô Tư', isBot: true, hand: [], score: savedScores[2], passed: false, skippedForCurrentPlay: false, playedCount: 0, cutBonus: 0 },
+          { id: 3, name: 'Chú Năm', isBot: true, hand: [], score: savedScores[3], passed: false, skippedForCurrentPlay: false, playedCount: 0, cutBonus: 0 }
+        ];
+        this.playedCards = [];
+        this.tableCombo = null;
+        this.previousTablePlay = null;
+        this.lastPlayPlayerId = null;
+        this.playSequenceId = 0; // Định danh duy nhất cho mỗi nước đánh trong vòng
+        this.currentTurn = 0;
+        this.roundNumber = 0;
+        this.lastWinnerId = null;
+        this.mustIncludeThreeSpades = false;
+        this.gameOver = false;
+        this.instantWinInfo = null;
+        this.lastRoundResults = null;
+      }
+
+      loadSessionScores() {
+        try {
+          const raw = sessionStorage.getItem(GameEngine.SESSION_SCORE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 4 && parsed.every(n => typeof n === 'number' && Number.isFinite(n))) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return [0, 0, 0, 0];
+      }
+
+      saveSessionScores() {
+        try {
+          sessionStorage.setItem(
+            GameEngine.SESSION_SCORE_KEY,
+            JSON.stringify(this.players.map(p => p.score))
+          );
+        } catch (e) {}
+      }
+
+      resetSessionScores() {
+        this.players.forEach(p => { p.score = 0; });
+        this.saveSessionScores();
+      }
+
+      createDeck() {
+        const deck = [];
+        for (let rank = 0; rank < 13; rank++) {
+          for (let suit = 0; suit < 4; suit++) {
+            const value = rank * 4 + suit;
+            deck.push({
+              id: value,
+              rank,
+              suit,
+              value,
+              rankName: GameEngine.RANK_NAMES[rank],
+              suitSymbol: GameEngine.SUIT_SYMBOLS[suit],
+              isRed: suit >= 2
+            });
+          }
+        }
+        return deck;
+      }
+
+      shuffle(deck) {
+        const arr = [...deck];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      /** Dọn sạch trạng thái bàn khi kết thúc vòng hoặc bắt đầu ván mới */
+      resetRound(starterId) {
+        this.tableCombo = null;
+        this.previousTablePlay = null;
+        this.lastPlayPlayerId = null;
+        this.playSequenceId = 0;
+        this.players.forEach(p => {
+          p.passed = false;
+          p.skippedForCurrentPlay = false;
+        });
+        if (typeof starterId === 'number') {
+          this.currentTurn = starterId;
+        }
+      }
+
+      startNewGame() {
+        this.roundNumber++;
+        const deck = this.shuffle(this.createDeck());
+        this.playedCards = [];
+        this.resetRound(0);
+        this.gameOver = false;
+        this.instantWinInfo = null;
+        this.lastRoundResults = null;
+
+        this.players.forEach((p, idx) => {
+          p.hand = deck.slice(idx * 13, (idx + 1) * 13).sort((a, b) => a.value - b.value);
+          p.playedCount = 0;
+          p.cutBonus = 0;
+        });
+
+        if (this.lastWinnerId === null) {
+          const starter = this.players.findIndex(p => p.hand.some(c => c.value === 0));
+          this.currentTurn = starter >= 0 ? starter : 0;
+          this.mustIncludeThreeSpades = true;
+        } else {
+          this.currentTurn = this.lastWinnerId;
+          this.mustIncludeThreeSpades = false;
+        }
+
+        for (let offset = 0; offset < 4; offset++) {
+          const pIdx = (this.currentTurn + offset) % 4;
+          const winType = this.checkInstantWin(this.players[pIdx].hand);
+          if (winType) {
+            this.gameOver = true;
+            this.lastWinnerId = pIdx;
+            this.mustIncludeThreeSpades = false;
+            this.instantWinInfo = { winnerId: pIdx, type: winType };
+            break;
+          }
+        }
+
+        DeckAuditor.audit(this, `Chia bài Ván #${this.roundNumber}`);
+      }
+
+      checkInstantWin(hand) {
+        if (!hand || hand.length !== 13) return null;
+        const counts = new Array(13).fill(0);
+        hand.forEach(c => counts[c.rank]++);
+
+        if (counts[12] === 4) return 'Tứ Quý Heo (2)';
+
+        let hasAllDragon = true;
+        for (let r = 0; r <= 11; r++) {
+          if (counts[r] === 0) { hasAllDragon = false; break; }
+        }
+        if (hasAllDragon) return 'Sảnh Rồng (3 → A)';
+
+        let consecPairs = 0;
+        for (let r = 0; r <= 11; r++) {
+          if (counts[r] >= 2) {
+            consecPairs++;
+            if (consecPairs >= 5) return '5 Đôi Thông';
+          } else {
+            consecPairs = 0;
+          }
+        }
+
+        let pairCount = 0;
+        for (let r = 0; r <= 12; r++) {
+          pairCount += Math.floor(counts[r] / 2);
+        }
+        if (pairCount >= 6) return '6 Đôi Bất Kỳ';
+
+        let tripleCount = 0;
+        for (let r = 0; r <= 12; r++) {
+          tripleCount += Math.floor(counts[r] / 3);
+        }
+        if (tripleCount >= 4) return '4 Sám Cô';
+
+        return null;
+      }
+
+      analyzeCombo(cards) {
+        if (!cards || cards.length === 0) return null;
+        const sorted = [...cards].sort((a, b) => a.value - b.value);
+        const len = sorted.length;
+        const T = GameEngine.COMBO_TYPES;
+
+        if (len === 1) {
+          return {
+            type: T.SINGLE,
+            cards: sorted,
+            length: 1,
+            rank: sorted[0].rank,
+            suit: sorted[0].suit,
+            power: sorted[0].value,
+            label: `${sorted[0].rankName}${sorted[0].suitSymbol}`
+          };
+        }
+
+        if (len === 2) {
+          if (sorted[0].rank === sorted[1].rank) {
+            return {
+              type: T.PAIR,
+              cards: sorted,
+              length: 2,
+              rank: sorted[1].rank,
+              suit: sorted[1].suit,
+              power: sorted[1].value,
+              label: `Đôi ${sorted[0].rankName}`
+            };
+          }
+          return null;
+        }
+
+        if (len === 3) {
+          if (sorted[0].rank === sorted[1].rank && sorted[1].rank === sorted[2].rank) {
+            return {
+              type: T.TRIPLE,
+              cards: sorted,
+              length: 3,
+              rank: sorted[2].rank,
+              power: sorted[2].value,
+              label: `Sám ${sorted[0].rankName}`
+            };
+          }
+        }
+
+        if (len === 4) {
+          if (sorted.every(c => c.rank === sorted[0].rank)) {
+            return {
+              type: T.FOUR_OF_A_KIND,
+              cards: sorted,
+              length: 4,
+              rank: sorted[0].rank,
+              power: sorted[0].rank,
+              label: `Tứ quý ${sorted[0].rankName}`
+            };
+          }
+        }
+
+        if (len >= 3) {
+          let isStraight = sorted[len - 1].rank < 12;
+          if (isStraight) {
+            for (let i = 1; i < len; i++) {
+              if (sorted[i].rank !== sorted[i - 1].rank + 1) {
+                isStraight = false;
+                break;
+              }
+            }
+          }
+          if (isStraight) {
+            return {
+              type: T.STRAIGHT,
+              cards: sorted,
+              length: len,
+              highRank: sorted[len - 1].rank,
+              power: sorted[len - 1].value,
+              label: `Sảnh ${len} (${sorted[0].rankName}→${sorted[len - 1].rankName})`
+            };
+          }
+        }
+
+        if (len >= 6 && len % 2 === 0 && sorted[len - 1].rank < 12) {
+          const numPairs = len / 2;
+          let isConsecPairs = true;
+          for (let i = 0; i < numPairs; i++) {
+            const c1 = sorted[i * 2];
+            const c2 = sorted[i * 2 + 1];
+            if (c1.rank !== c2.rank) { isConsecPairs = false; break; }
+            if (i > 0 && c1.rank !== sorted[(i - 1) * 2].rank + 1) {
+              isConsecPairs = false;
+              break;
+            }
+          }
+          if (isConsecPairs) {
+            return {
+              type: T.CONSECUTIVE_PAIRS,
+              cards: sorted,
+              length: len,
+              numPairs,
+              highRank: sorted[len - 1].rank,
+              power: sorted[len - 1].value,
+              label: `${numPairs} Đôi thông`
+            };
+          }
+        }
+
+        return null;
+      }
+
+      canBeat(newCombo, tableCombo) {
+        if (!newCombo) return false;
+        if (!tableCombo) return true;
+
+        const T = GameEngine.COMBO_TYPES;
+
+        if (newCombo.type === tableCombo.type) {
+          if (newCombo.type === T.STRAIGHT) {
+            return newCombo.length === tableCombo.length && newCombo.power > tableCombo.power;
+          }
+          if (newCombo.type === T.CONSECUTIVE_PAIRS) {
+            if (newCombo.numPairs === tableCombo.numPairs) {
+              return newCombo.power > tableCombo.power;
+            }
+            return newCombo.numPairs > tableCombo.numPairs;
+          }
+          return newCombo.power > tableCombo.power;
+        }
+
+        const isTargetSinglePig = tableCombo.type === T.SINGLE && tableCombo.rank === 12;
+        const isTargetPairPigs = tableCombo.type === T.PAIR && tableCombo.rank === 12;
+
+        if (newCombo.type === T.CONSECUTIVE_PAIRS && newCombo.numPairs === 3) {
+          return isTargetSinglePig;
+        }
+
+        if (newCombo.type === T.FOUR_OF_A_KIND) {
+          if (isTargetSinglePig || isTargetPairPigs) return true;
+          if (tableCombo.type === T.CONSECUTIVE_PAIRS && tableCombo.numPairs === 3) return true;
+        }
+
+        if (newCombo.type === T.CONSECUTIVE_PAIRS && newCombo.numPairs >= 4) {
+          if (isTargetSinglePig || isTargetPairPigs) return true;
+          if (tableCombo.type === T.CONSECUTIVE_PAIRS && tableCombo.numPairs === 3) return true;
+          if (tableCombo.type === T.FOUR_OF_A_KIND) return true;
+        }
+
+        return false;
+      }
+
+      hasFourPairsBombToBeat(hand, tableCombo) {
+        if (!tableCombo || hand.length < 8) return false;
+        const T = GameEngine.COMBO_TYPES;
+        const validTarget =
+          (tableCombo.type === T.SINGLE && tableCombo.rank === 12) ||
+          (tableCombo.type === T.PAIR && tableCombo.rank === 12) ||
+          (tableCombo.type === T.CONSECUTIVE_PAIRS && tableCombo.numPairs <= 4) ||
+          tableCombo.type === T.FOUR_OF_A_KIND;
+        if (!validTarget) return false;
+
+        const combos = this.findAllPlayableCombos(hand, tableCombo);
+        return combos.some(c => c.type === T.CONSECUTIVE_PAIRS && c.numPairs >= 4);
+      }
+
+      findAllPlayableCombos(hand, tableCombo) {
+        const results = [];
+        const sorted = [...hand].sort((a, b) => a.value - b.value);
+        const byRank = Array.from({ length: 13 }, () => []);
+        sorted.forEach(c => byRank[c.rank].push(c));
+        const T = GameEngine.COMBO_TYPES;
+
+        const pushIfValid = (cards) => {
+          if (this.mustIncludeThreeSpades && !cards.some(c => c.value === 0)) {
+            return;
+          }
+          const combo = this.analyzeCombo(cards);
+          if (combo && this.canBeat(combo, tableCombo)) {
+            results.push(combo);
+          }
+        };
+
+        if (!tableCombo || tableCombo.type === T.SINGLE) {
+          sorted.forEach(c => pushIfValid([c]));
+        }
+
+        if (!tableCombo || tableCombo.type === T.PAIR) {
+          for (let r = 0; r < 13; r++) {
+            const group = byRank[r];
+            for (let i = 0; i < group.length; i++) {
+              for (let j = i + 1; j < group.length; j++) {
+                pushIfValid([group[i], group[j]]);
+              }
+            }
+          }
+        }
+
+        if (!tableCombo || tableCombo.type === T.TRIPLE) {
+          for (let r = 0; r < 13; r++) {
+            const g = byRank[r];
+            if (g.length >= 3) {
+              pushIfValid([g[0], g[1], g[2]]);
+            }
+          }
+        }
+
+        if (!tableCombo || tableCombo.type === T.STRAIGHT) {
+          const minLen = tableCombo ? tableCombo.length : 3;
+          const maxLen = tableCombo ? tableCombo.length : 12;
+          for (let len = minLen; len <= maxLen; len++) {
+            for (let start = 0; start <= 12 - len; start++) {
+              let possible = true;
+              for (let k = 0; k < len; k++) {
+                if (byRank[start + k].length === 0) { possible = false; break; }
+              }
+              if (!possible) continue;
+              const baseCards = [];
+              for (let k = 0; k < len - 1; k++) baseCards.push(byRank[start + k][0]);
+              byRank[start + len - 1].forEach(lastCard => {
+                pushIfValid([...baseCards, lastCard]);
+              });
+            }
+          }
+        }
+
+        for (let r = 0; r < 13; r++) {
+          if (byRank[r].length === 4) {
+            pushIfValid(byRank[r]);
+          }
+        }
+
+        for (let numPairs = 3; numPairs <= 6; numPairs++) {
+          for (let start = 0; start <= 12 - numPairs; start++) {
+            let possible = true;
+            for (let k = 0; k < numPairs; k++) {
+              if (byRank[start + k].length < 2) { possible = false; break; }
+            }
+            if (!possible) continue;
+            const basePairs = [];
+            for (let k = 0; k < numPairs - 1; k++) {
+              basePairs.push(byRank[start + k][0], byRank[start + k][1]);
+            }
+            const lastGroup = byRank[start + numPairs - 1];
+            pushIfValid([...basePairs, lastGroup[0], lastGroup[1]]);
+            if (lastGroup.length >= 3) {
+              pushIfValid([...basePairs, lastGroup[lastGroup.length - 2], lastGroup[lastGroup.length - 1]]);
+            }
+          }
+        }
+
+        return results;
+      }
+
+      /**
+       * Kiểm tra và tính điểm CHẶT HÀNG chuẩn:
+       * - KHÔNG TÍNH CHẶT khi Rác (1 Heo) đè 1 Heo nhỏ hơn hoặc Đôi Heo đè Đôi Heo nhỏ hơn.
+       * - CHỈ TÍNH CHẶT khi bài đánh ra (newCombo) là HÀNG ĐẶC BIỆT
+       *   (3 đôi thông, 4 đôi thông trở lên, Tứ quý) dùng để chặn Heo, Đôi Heo hoặc Hàng nhỏ hơn.
+       */
+      calculateCutPoints(newCombo, targetCombo) {
+        if (!newCombo || !targetCombo) return 0;
+        const T = GameEngine.COMBO_TYPES;
+
+        const isNewSpecialBomb =
+          newCombo.type === T.FOUR_OF_A_KIND ||
+          (newCombo.type === T.CONSECUTIVE_PAIRS && newCombo.numPairs >= 3);
+
+        if (!isNewSpecialBomb) {
+          return 0; // Đè bài bình thường (kể cả 2♥ đè 2♠ hay Đôi 2 đỏ đè Đôi 2 đen) -> 0 điểm phạt
+        }
+
+        if (targetCombo.type === T.SINGLE && targetCombo.rank === 12) {
+          return targetCombo.cards[0].isRed ? 6 : 3;
+        }
+        if (targetCombo.type === T.PAIR && targetCombo.rank === 12) {
+          return targetCombo.cards.reduce((sum, c) => sum + (c.isRed ? 6 : 3), 0);
+        }
+        if (targetCombo.type === T.CONSECUTIVE_PAIRS && targetCombo.numPairs >= 3) {
+          return 5;
+        }
+        if (targetCombo.type === T.FOUR_OF_A_KIND) {
+          return 5;
+        }
+        return 0;
+      }
+
+      /** Thực thi nước đánh bài và chạy DeckAuditor */
+      playMove(playerId, cards) {
+        const player = this.players[playerId];
+        if (this.mustIncludeThreeSpades && !cards.some(c => c.value === 0)) {
+          return { ok: false, reason: 'Ván đầu tiên phải đánh nước đi có chứa 3♠!' };
+        }
+
+        const combo = this.analyzeCombo(cards);
+        if (!combo || !this.canBeat(combo, this.tableCombo)) {
+          return { ok: false, reason: 'Nước đi không hợp lệ hoặc không lớn hơn bài trên bàn!' };
+        }
+
+        // Chỉ tính chặt khi newCombo là Hàng đặc biệt chặn Heo/Đôi Heo/Hàng nhỏ hơn
+        let cutInfo = null;
+        if (this.tableCombo && this.lastPlayPlayerId !== null && this.lastPlayPlayerId !== playerId) {
+          const pts = this.calculateCutPoints(combo, this.tableCombo);
+          if (pts > 0) {
+            player.cutBonus += pts;
+            this.players[this.lastPlayPlayerId].cutBonus -= pts;
+            cutInfo = {
+              points: pts,
+              victimName: this.players[this.lastPlayPlayerId].name,
+              label: combo.label
+            };
+          }
+        }
+
+        const cardIds = new Set(cards.map(c => c.id));
+        player.hand = player.hand.filter(c => !cardIds.has(c.id));
+        player.playedCount += cards.length;
+        this.playedCards.push(...combo.cards);
+        this.mustIncludeThreeSpades = false;
+
+        // Lưu cụm bài lượt trước CHỈ KHI đang trong cùng 1 vòng đánh (tableCombo != null)
+        if (this.tableCombo && this.lastPlayPlayerId !== null) {
+          this.previousTablePlay = {
+            playSeq: this.playSequenceId,
+            cards: [...this.tableCombo.cards],
+            ownerName: this.players[this.lastPlayPlayerId].name,
+            label: this.tableCombo.label
+          };
+        } else {
+          this.previousTablePlay = null;
+        }
+
+        this.playSequenceId++;
+        this.tableCombo = combo;
+        this.lastPlayPlayerId = playerId;
+
+        this.players.forEach(p => { p.skippedForCurrentPlay = false; });
+
+        DeckAuditor.audit(this, `${player.name} đánh ${combo.label}`);
+
+        if (player.hand.length === 0) {
+          this.gameOver = true;
+          this.lastWinnerId = playerId;
+          return { ok: true, combo, cutInfo, winnerId: playerId, roundReset: false };
+        }
+
+        this.advanceTurn();
+        return { ok: true, combo, cutInfo, winnerId: null, roundReset: false };
+      }
+
+      passMove(playerId) {
+        if (!this.tableCombo) return { ok: false, roundReset: false };
+        const player = this.players[playerId];
+        player.passed = true;
+        player.skippedForCurrentPlay = true;
+        const roundReset = this.advanceTurn();
+        return { ok: true, roundReset };
+      }
+
+      /** Chuyển lượt; trả về true nếu vòng đánh kết thúc và bàn được dọn sạch */
+      advanceTurn() {
+        for (let step = 1; step <= 4; step++) {
+          const nextIdx = (this.currentTurn + step) % 4;
+          const nextPlayer = this.players[nextIdx];
+
+          // Tất cả 3 người khác đều đã bỏ lượt -> Kết thúc vòng, dọn sạch bài trên bàn
+          if (nextIdx === this.lastPlayPlayerId) {
+            this.resetRound(nextIdx);
+            return true;
+          }
+
+          if (nextPlayer.hand.length === 0) continue;
+
+          if (!nextPlayer.passed) {
+            this.currentTurn = nextIdx;
+            return false;
+          }
+
+          if (!nextPlayer.skippedForCurrentPlay && this.hasFourPairsBombToBeat(nextPlayer.hand, this.tableCombo)) {
+            this.currentTurn = nextIdx;
+            return false;
+          }
+        }
+        return false;
+      }
+
+      finalizeRoundScores(winnerId) {
+        if (this.lastRoundResults) return this.lastRoundResults;
+
+        const results = [];
+        let winnerGain = 0;
+
+        this.players.forEach(p => {
+          if (p.id === winnerId) {
+            results.push({ player: p, cardLoss: 0, thoiPenalty: 0, thoiNotes: [], roundDelta: 0 });
+            return;
+          }
+
+          const cardCount = p.hand.length;
+          const cardLoss = cardCount;
+          const thoi = this.calculateThoiPenalty(p.hand);
+
+          const totalLoss = cardLoss + thoi.penalty;
+          winnerGain += totalLoss;
+
+          const roundDelta = -totalLoss + p.cutBonus;
+          p.score += roundDelta;
+
+          results.push({
+            player: p,
+            cardLoss,
+            thoiPenalty: thoi.penalty,
+            thoiNotes: thoi.notes,
+            roundDelta
+          });
+        });
+
+        const winnerObj = results.find(r => r.player.id === winnerId);
+        winnerObj.roundDelta = winnerGain + winnerObj.player.cutBonus;
+        winnerObj.player.score += winnerObj.roundDelta;
+
+        this.saveSessionScores();
+        this.lastRoundResults = results;
+        return results;
+      }
+
+      calculateThoiPenalty(hand) {
+        let penalty = 0;
+        const notes = [];
+        const usedIds = new Set();
+        const byRank = Array.from({ length: 13 }, () => []);
+        hand.forEach(c => byRank[c.rank].push(c));
+
+        for (let len = 6; len >= 4; len--) {
+          for (let start = 0; start <= 12 - len; start++) {
+            let valid = true;
+            for (let k = 0; k < len; k++) {
+              const avail = byRank[start + k].filter(c => !usedIds.has(c.id));
+              if (avail.length < 2) { valid = false; break; }
+            }
+            if (valid) {
+              for (let k = 0; k < len; k++) {
+                const avail = byRank[start + k].filter(c => !usedIds.has(c.id));
+                usedIds.add(avail[0].id);
+                usedIds.add(avail[1].id);
+              }
+              penalty += 5;
+              notes.push(`Thối ${len} đôi thông (-5)`);
+            }
+          }
+        }
+
+        for (let r = 0; r < 12; r++) {
+          const avail = byRank[r].filter(c => !usedIds.has(c.id));
+          if (avail.length === 4) {
+            avail.forEach(c => usedIds.add(c.id));
+            penalty += 5;
+            notes.push(`Thối Tứ quý ${GameEngine.RANK_NAMES[r]} (-5)`);
+          }
+        }
+
+        for (let start = 0; start <= 12 - 3; start++) {
+          let valid = true;
+          for (let k = 0; k < 3; k++) {
+            const avail = byRank[start + k].filter(c => !usedIds.has(c.id));
+            if (avail.length < 2) { valid = false; break; }
+          }
+          if (valid) {
+            for (let k = 0; k < 3; k++) {
+              const avail = byRank[start + k].filter(c => !usedIds.has(c.id));
+              usedIds.add(avail[0].id);
+              usedIds.add(avail[1].id);
+            }
+            penalty += 5;
+            notes.push('Thối 3 đôi thông (-5)');
+          }
+        }
+
+        byRank[12].forEach(c => {
+          const pts = c.isRed ? 6 : 3;
+          penalty += pts;
+          notes.push(`Thối ${c.rankName}${c.suitSymbol} (-${pts})`);
+        });
+
+        return { penalty, notes };
+      }
+
+      smartGroupSort(hand) {
+        const remaining = [...hand].sort((a, b) => a.value - b.value);
+        const grouped = [];
+        const takeCards = (cards) => {
+          const ids = new Set(cards.map(c => c.id));
+          for (let i = remaining.length - 1; i >= 0; i--) {
+            if (ids.has(remaining[i].id)) remaining.splice(i, 1);
+          }
+          grouped.push(...cards);
+        };
+
+        for (let r = 0; r < 13; r++) {
+          const same = remaining.filter(c => c.rank === r);
+          if (same.length === 4) takeCards(same);
+        }
+
+        let foundStraight = true;
+        while (foundStraight) {
+          foundStraight = false;
+          const byRank = Array.from({ length: 12 }, (_, r) => remaining.filter(c => c.rank === r));
+          let bestRun = [];
+          let currRun = [];
+          for (let r = 0; r < 12; r++) {
+            if (byRank[r].length > 0) {
+              currRun.push(byRank[r][0]);
+            } else {
+              if (currRun.length >= 3 && currRun.length > bestRun.length) bestRun = [...currRun];
+              currRun = [];
+            }
+          }
+          if (currRun.length >= 3 && currRun.length > bestRun.length) bestRun = [...currRun];
+          if (bestRun.length >= 3) {
+            takeCards(bestRun);
+            foundStraight = true;
+          }
+        }
+
+        for (let r = 0; r < 13; r++) {
+          const same = remaining.filter(c => c.rank === r);
+          if (same.length >= 2) takeCards(same);
+        }
+
+        grouped.push(...remaining);
+        return grouped;
+      }
+    }
+
+    /* ==========================================================================
+       MODULE 3: BOT AI
+       ========================================================================== */
+    class BotAI {
+      constructor(engine) {
+        this.engine = engine;
+      }
+
+      decideMove(botId) {
+        const bot = this.engine.players[botId];
+        const hand = bot.hand;
+        const tableCombo = this.engine.tableCombo;
+        const T = GameEngine.COMBO_TYPES;
+
+        const minOpponentCards = Math.min(
+          ...this.engine.players.filter(p => p.id !== botId).map(p => p.hand.length)
+        );
+        const isDanger = minOpponentCards <= 3;
+
+        if (!tableCombo) {
+          const fullCombo = this.engine.analyzeCombo(hand);
+          if (fullCombo && (!this.engine.mustIncludeThreeSpades || hand.some(c => c.value === 0))) {
+            return fullCombo.cards;
+          }
+
+          const allCombos = this.engine.findAllPlayableCombos(hand, null);
+          if (allCombos.length === 0) {
+            const threeSpade = hand.find(c => c.value === 0);
+            return [threeSpade || hand[0]];
+          }
+
+          const nonBombs = allCombos.filter(c =>
+            c.type !== T.FOUR_OF_A_KIND && c.type !== T.CONSECUTIVE_PAIRS
+          );
+          const pool = nonBombs.length > 0 ? nonBombs : allCombos;
+
+          pool.sort((a, b) => {
+            if (isDanger) {
+              if (a.length !== b.length) return b.length - a.length;
+              return b.power - a.power;
+            }
+            const aIsPig = a.rank === 12 ? 1 : 0;
+            const bIsPig = b.rank === 12 ? 1 : 0;
+            if (aIsPig !== bIsPig) return aIsPig - bIsPig;
+
+            const aScore = a.power - (a.length >= 3 ? 14 : a.length === 2 ? 6 : 0);
+            const bScore = b.power - (b.length >= 3 ? 14 : b.length === 2 ? 6 : 0);
+            return aScore - bScore;
+          });
+
+          return pool[0].cards;
+        }
+
+        const playable = this.engine.findAllPlayableCombos(hand, tableCombo);
+        if (playable.length === 0) return null;
+
+        const instantWinMove = playable.find(c => c.length === hand.length);
+        if (instantWinMove) return instantWinMove.cards;
+
+        const rankCounts = new Array(13).fill(0);
+        hand.forEach(c => rankCounts[c.rank]++);
+
+        const scoredMoves = playable.map(combo => {
+          let penalty = combo.power;
+          const isBomb = combo.type === T.FOUR_OF_A_KIND || combo.type === T.CONSECUTIVE_PAIRS;
+
+          const isChoppingTarget =
+            (tableCombo.type === T.SINGLE && tableCombo.rank === 12) ||
+            (tableCombo.type === T.PAIR && tableCombo.rank === 12) ||
+            tableCombo.type === T.FOUR_OF_A_KIND ||
+            tableCombo.type === T.CONSECUTIVE_PAIRS;
+
+          if (isBomb && isChoppingTarget) penalty -= 100;
+
+          if (combo.type === T.SINGLE) {
+            const r = combo.cards[0].rank;
+            if (rankCounts[r] >= 2 && !isDanger) penalty += 22;
+            if (rankCounts[r] === 4) penalty += 60;
+            if (r === 12 && tableCombo.power < 36 && !isDanger && hand.length > 4) penalty += 45;
+          }
+
+          if (combo.type === T.PAIR && rankCounts[combo.rank] >= 3 && !isDanger) {
+            penalty += 18;
+          }
+
+          if (isDanger && combo.type === T.SINGLE) {
+            penalty = -combo.power;
+          }
+
+          return { combo, score: penalty };
+        });
+
+        scoredMoves.sort((a, b) => a.score - b.score);
+        const chosen = scoredMoves[0];
+
+        if (!isDanger && hand.length >= 6 && chosen.score >= 85) {
+          return null;
+        }
+
+        return chosen.combo.cards;
+      }
+    }
+
+    /* ==========================================================================
+       MODULE 4: VISUAL ASSISTANT (TRỢ LÝ GHI NHỚ & XÁC SUẤT - KHÔNG GIAN LẬN)
+       ========================================================================== */
+    class VisualAssistant {
+      analyze({ playerHand, playedCards, publicOpponents, tableCombo, selectedCards, engine }) {
+        const knownIds = new Set();
+        const playedIds = new Set(playedCards.map(c => c.id));
+        const inHandIds = new Set(playerHand.map(c => c.id));
+
+        playedCards.forEach(c => knownIds.add(c.id));
+        playerHand.forEach(c => knownIds.add(c.id));
+
+        const unseenCards = [];
+        for (let id = 0; id < 52; id++) {
+          if (!knownIds.has(id)) {
+            const rank = Math.floor(id / 4);
+            const suit = id % 4;
+            unseenCards.push({ id, rank, suit, value: id });
+          }
+        }
+
+        const highRanks = [12, 11, 10];
+        const highCardTracker = highRanks.map(rank => {
+          const cards = [0, 1, 2, 3].map(suit => {
+            const id = rank * 4 + suit;
+            let status = 'unknown';
+            if (playedIds.has(id)) status = 'played';
+            else if (inHandIds.has(id)) status = 'inhand';
+            return {
+              id,
+              rank,
+              suit,
+              label: `${GameEngine.RANK_NAMES[rank]}${GameEngine.SUIT_SYMBOLS[suit]}`,
+              isRed: suit >= 2,
+              status
+            };
+          });
+          const unknownCount = cards.filter(c => c.status === 'unknown').length;
+          return { rank, rankName: GameEngine.RANK_NAMES[rank], cards, unknownCount };
+        });
+
+        const unseenByRank = new Array(13).fill(0);
+        const playedByRank = new Array(13).fill(0);
+        unseenCards.forEach(c => unseenByRank[c.rank]++);
+        playedCards.forEach(c => playedByRank[c.rank]++);
+
+        const inThreePairRun = new Array(12).fill(false);
+        for (let start = 0; start <= 9; start++) {
+          if (unseenByRank[start] >= 2 && unseenByRank[start + 1] >= 2 && unseenByRank[start + 2] >= 2) {
+            inThreePairRun[start] = true;
+            inThreePairRun[start + 1] = true;
+            inThreePairRun[start + 2] = true;
+          }
+        }
+
+        const threatMap = [];
+        let potentialQuads = 0;
+        let potential3Pairs = 0;
+        for (let r = 0; r <= 11; r++) {
+          const unseen = unseenByRank[r];
+          const hasPlayed = playedByRank[r] >= 1;
+          let level = 'safe';
+          if (unseen === 4) {
+            level = 'danger';
+            potentialQuads++;
+          } else if (inThreePairRun[r]) {
+            level = 'warn';
+            potential3Pairs++;
+          }
+          threatMap.push({
+            rank: r,
+            rankName: GameEngine.RANK_NAMES[r],
+            unseen,
+            hasPlayed,
+            level
+          });
+        }
+
+        const selectedCombo = selectedCards.length > 0 ? engine.analyzeCombo(selectedCards) : null;
+        let targetCombo = null;
+        let probContext = 'table';
+
+        if (selectedCombo) {
+          targetCombo = selectedCombo;
+          probContext = 'selected';
+        } else if (tableCombo) {
+          targetCombo = tableCombo;
+          probContext = 'table';
+        }
+
+        const activeOpponents = !tableCombo
+          ? publicOpponents.filter(o => o.cardCount > 0)
+          : publicOpponents.filter(o => o.cardCount > 0 && !o.passed);
+
+        const blockProb = this.computeBlockProbability(
+          targetCombo,
+          unseenCards,
+          unseenByRank,
+          activeOpponents,
+          potentialQuads,
+          potential3Pairs >= 3
+        );
+
+        const tip = this.generateTacticalTip({
+          highCardTracker,
+          potentialQuads,
+          potential3Pairs,
+          targetCombo,
+          probContext,
+          blockProb,
+          publicOpponents
+        });
+
+        return {
+          highCardTracker,
+          threatMap,
+          potentialQuads,
+          potential3Pairs,
+          blockProb,
+          probContext,
+          targetCombo,
+          tip
+        };
+      }
+
+      comb(n, k) {
+        if (k < 0 || k > n) return 0;
+        if (k === 0 || k === n) return 1;
+        k = Math.min(k, n - k);
+        let res = 1;
+        for (let i = 1; i <= k; i++) {
+          res = (res * (n - k + i)) / i;
+        }
+        return res;
+      }
+
+      probAtLeastOne(U, K, n) {
+        if (K <= 0 || n <= 0 || U <= 0) return 0;
+        if (n > U - K) return 1;
+        const pZero = this.comb(U - K, n) / this.comb(U, n);
+        return Math.max(0, Math.min(1, 1 - pZero));
+      }
+
+      probAtLeastTwo(U, c, n) {
+        if (c < 2 || n < 2 || U < 2) return 0;
+        const total = this.comb(U, n);
+        if (total === 0) return 0;
+        const p0 = this.comb(U - c, n) / total;
+        const p1 = (c * this.comb(U - c, n - 1)) / total;
+        return Math.max(0, Math.min(1, 1 - p0 - p1));
+      }
+
+      probAtLeastThree(U, c, n) {
+        if (c < 3 || n < 3 || U < 3) return 0;
+        const total = this.comb(U, n);
+        if (total === 0) return 0;
+        const p0 = this.comb(U - c, n) / total;
+        const p1 = (c * this.comb(U - c, n - 1)) / total;
+        const p2 = (this.comb(c, 2) * this.comb(U - c, n - 2)) / total;
+        return Math.max(0, Math.min(1, 1 - p0 - p1 - p2));
+      }
+
+      computeBlockProbability(targetCombo, unseenCards, unseenByRank, activeOpponents, potentialQuads, hasPotential3Pairs) {
+        const U = unseenCards.length;
+        if (!targetCombo || U === 0 || activeOpponents.length === 0) return 0;
+
+        const T = GameEngine.COMBO_TYPES;
+        let probNoOneBlocks = 1;
+
+        for (const opp of activeOpponents) {
+          const n = opp.cardCount;
+          let pBotBlocks = 0;
+
+          if (targetCombo.type === T.SINGLE) {
+            const K = unseenCards.filter(c => c.value > targetCombo.power).length;
+            pBotBlocks = this.probAtLeastOne(U, K, n);
+
+            if (targetCombo.rank === 12) {
+              if (n >= 4 && potentialQuads > 0) pBotBlocks = Math.max(pBotBlocks, 0.14 * potentialQuads);
+              if (n >= 6 && hasPotential3Pairs) pBotBlocks = Math.max(pBotBlocks, 0.22);
+            }
+          } else if (targetCombo.type === T.PAIR) {
+            if (n >= 2) {
+              let pNoBeat = 1;
+              for (let r = targetCombo.rank; r <= 12; r++) {
+                const c_r = unseenByRank[r];
+                if (c_r < 2) continue;
+                if (r === targetCombo.rank) {
+                  const unseenOfRank = unseenCards.filter(c => c.rank === r);
+                  const hasHigherSuit = unseenOfRank.some(c => c.value > targetCombo.power);
+                  if (!hasHigherSuit) continue;
+                  const pBoth = this.probAtLeastTwo(U, c_r, n) * 0.65;
+                  pNoBeat *= (1 - pBoth);
+                } else {
+                  pNoBeat *= (1 - this.probAtLeastTwo(U, c_r, n));
+                }
+              }
+              pBotBlocks = 1 - pNoBeat;
+              if (targetCombo.rank === 12 && n >= 4 && potentialQuads > 0) {
+                pBotBlocks = Math.max(pBotBlocks, 0.15 * potentialQuads);
+              }
+            }
+          } else if (targetCombo.type === T.TRIPLE) {
+            if (n >= 3) {
+              let pNoBeat = 1;
+              for (let r = targetCombo.rank + 1; r <= 12; r++) {
+                if (unseenByRank[r] >= 3) {
+                  pNoBeat *= (1 - this.probAtLeastThree(U, unseenByRank[r], n));
+                }
+              }
+              pBotBlocks = 1 - pNoBeat;
+            }
+          } else if (targetCombo.type === T.STRAIGHT) {
+            const L = targetCombo.length;
+            if (n >= L) {
+              let pNoBeat = 1;
+              for (let high = targetCombo.highRank; high <= 11; high++) {
+                const start = high - L + 1;
+                if (start < 0) continue;
+                let possible = true;
+                let pStraight = 1;
+                for (let r = start; r <= high; r++) {
+                  let avail = unseenByRank[r];
+                  if (r === targetCombo.highRank) {
+                    avail = unseenCards.filter(c => c.rank === r && c.value > targetCombo.power).length;
+                  }
+                  if (avail === 0) { possible = false; break; }
+                  pStraight *= this.probAtLeastOne(U, avail, n);
+                }
+                if (possible) {
+                  pNoBeat *= (1 - Math.min(0.95, pStraight * 0.85));
+                }
+              }
+              pBotBlocks = 1 - pNoBeat;
+            }
+          } else if (targetCombo.type === T.FOUR_OF_A_KIND) {
+            if (n >= 4) {
+              let pNoBeat = 1;
+              for (let r = targetCombo.rank + 1; r <= 11; r++) {
+                if (unseenByRank[r] === 4) {
+                  const pQuad = this.comb(U - 4, n - 4) / this.comb(U, n);
+                  pNoBeat *= (1 - pQuad);
+                }
+              }
+              pBotBlocks = 1 - pNoBeat;
+            }
+          } else if (targetCombo.type === T.CONSECUTIVE_PAIRS) {
+            if (n >= targetCombo.length) {
+              pBotBlocks = hasPotential3Pairs ? 0.12 : 0.02;
+            }
+          }
+
+          probNoOneBlocks *= (1 - Math.max(0, Math.min(1, pBotBlocks)));
+        }
+
+        return Math.round((1 - probNoOneBlocks) * 100);
+      }
+
+      generateTacticalTip({ highCardTracker, potentialQuads, potential3Pairs, targetCombo, probContext, blockProb, publicOpponents }) {
+        const pigsLeft = highCardTracker[0].unknownCount;
+        const lowOpp = publicOpponents.find(o => o.cardCount > 0 && o.cardCount <= 2);
+
+        if (lowOpp) {
+          return `⚠️ ${lowOpp.name} chỉ còn ${lowOpp.cardCount} lá! Cần đánh bài lớn hoặc bộ dài để giữ cái.`;
+        }
+        if (targetCombo && probContext === 'selected') {
+          if (blockProb === 0) return `✅ Nước "${targetCombo.label}" gần như chắc chắn thoát vòng (0% bị chặn).`;
+          if (targetCombo.rank === 12 && (potentialQuads > 0 || potential3Pairs >= 3)) {
+            return `🔥 Cẩn thận khi ra Heo! Ngoài bàn vẫn còn nguy cơ ${potentialQuads > 0 ? 'Tứ quý' : '3 đôi thông'}.`;
+          }
+          if (blockProb >= 75) return `🛡️ Nước "${targetCombo.label}" rất dễ bị đè (${blockProb}%). Cân nhắc giữ bài lớn.`;
+          return `📊 Nước "${targetCombo.label}" có tỷ lệ bị chặn khoảng ${blockProb}%.`;
+        }
+        if (pigsLeft === 0) {
+          return `🐷 Cả 4 con Heo đã lộ diện! Át (A) hiện tại là lá đơn lớn nhất ngoài bàn.`;
+        }
+        if (potentialQuads > 0) {
+          return `🔴 Còn ${potentialQuads} số chưa rớt lá nào (nguy cơ Tứ quý). Đừng vội thả Heo lẻ!`;
+        }
+        return `🟢 Bàn khá thoáng (còn ${pigsLeft} Heo ngoài bàn). Quan sát kỹ nước đối thủ.`;
+      }
+    }
+
+    /* ==========================================================================
+       MODULE 5: UI MANAGER (CHỌN BÀI THÔNG MINH, CHỐNG LẶP BÀI GIỮA BÀN)
+       ========================================================================== */
+    class UIManager {
+      constructor() {
+        this.engine = new GameEngine();
+        this.botAI = new BotAI(this.engine);
+        this.assistant = new VisualAssistant();
+        this.sound = new SoundManager();
+
+        this.selectedIds = new Set();
+        this.sortMode = 'asc';
+        this.botTimer = null;
+        this.renderedPlaySeq = -1; // Đảm bảo không render trùng lặp cùng một lượt đánh
+
+        this.isSwiping = false;
+        this.didSwipeMulti = false;
+        this.swipeStartCardId = null;
+        this.swipeTargetSelect = true;
+        this.swipedCardIds = new Set();
+
+        this.cacheDOM();
+        this.bindEvents();
+        this.initMindfulRibbon();
+        this.startNewMatch();
+      }
+
+      /** Dải thông điệp trượt xuống sau 3 giây khi vào game, giữ 9 giây rồi tự ẩn, lặp lại mỗi 3 phút */
+      initMindfulRibbon() {
+        const ribbon = document.getElementById('mindful-ribbon');
+        if (!ribbon) return;
+
+        const triggerRibbon = () => {
+          ribbon.classList.add('show');
+          clearTimeout(ribbon._hideTimer);
+          ribbon._hideTimer = setTimeout(() => {
+            ribbon.classList.remove('show');
+          }, 9000);
+        };
+
+        setTimeout(triggerRibbon, 3000);
+        setInterval(triggerRibbon, 180000);
+      }
+
+
+      cacheDOM() {
+        this.dom = {
+          humanHand: document.getElementById('human-hand-container'),
+          tableLayer: document.getElementById('table-cards-layer'),
+          tableHint: document.getElementById('table-hint-badge'),
+          centerBanner: document.getElementById('center-banner'),
+          btnSort: document.getElementById('btn-sort'),
+          btnHint: document.getElementById('btn-hint'),
+          btnPass: document.getElementById('btn-pass'),
+          btnPlay: document.getElementById('btn-play'),
+          btnNewGame: document.getElementById('btn-new-game'),
+          btnScoreboard: document.getElementById('btn-scoreboard'),
+          btnSound: document.getElementById('btn-sound'),
+          btnRules: document.getElementById('btn-rules'),
+          toast: document.getElementById('toast'),
+          assistantToggle: document.getElementById('assistant-toggle-bar'),
+          assistantPanel: document.getElementById('assistant-panel'),
+          assistantArrow: document.getElementById('assistant-arrow'),
+          miniPigsSummary: document.getElementById('mini-pigs-summary'),
+          miniProbPill: document.getElementById('mini-prob-pill'),
+          pigsLeftBadge: document.getElementById('pigs-left-badge'),
+          highCardTracker: document.getElementById('high-card-tracker'),
+          bombRiskBadge: document.getElementById('bomb-risk-badge'),
+          threatGrid: document.getElementById('threat-grid'),
+          oppMiniRow: document.getElementById('opp-mini-row'),
+          probLabel: document.getElementById('prob-label'),
+          probValue: document.getElementById('prob-value'),
+          probFill: document.getElementById('prob-fill'),
+          assistantTip: document.getElementById('assistant-tip'),
+          resultModal: document.getElementById('result-modal'),
+          resultTitle: document.getElementById('result-title'),
+          resultSubtitle: document.getElementById('result-subtitle'),
+          resultTbody: document.getElementById('result-tbody'),
+          rulesModal: document.getElementById('rules-modal')
+        };
+
+        if (window.innerWidth < 740) {
+          this.dom.assistantPanel.classList.add('collapsed');
+          this.dom.assistantArrow.textContent = '▶';
+        }
+      }
+
+      bindEvents() {
+        this.dom.btnSort.addEventListener('click', () => this.toggleSort());
+        this.dom.btnHint.addEventListener('click', () => this.applyHint());
+        this.dom.btnPass.addEventListener('click', () => this.handleHumanPass());
+        this.dom.btnPlay.addEventListener('click', () => this.handleHumanPlay());
+        this.dom.btnNewGame.addEventListener('click', () => this.startNewMatch());
+        this.dom.btnScoreboard.addEventListener('click', () => this.openSessionScoreboard());
+
+        this.dom.btnSound.addEventListener('click', () => {
+          this.sound.enabled = !this.sound.enabled;
+          this.dom.btnSound.textContent = this.sound.enabled ? '🔊 Âm' : '🔇 Tắt';
+        });
+
+        this.dom.btnRules.addEventListener('click', () => this.dom.rulesModal.classList.add('open'));
+        document.getElementById('btn-close-rules').addEventListener('click', () => this.dom.rulesModal.classList.remove('open'));
+        document.getElementById('btn-close-result').addEventListener('click', () => this.dom.resultModal.classList.remove('open'));
+        document.getElementById('btn-next-round').addEventListener('click', () => {
+          this.dom.resultModal.classList.remove('open');
+          this.startNewMatch();
+        });
+        document.getElementById('btn-reset-session').addEventListener('click', () => {
+          this.engine.resetSessionScores();
+          this.renderSeats();
+          this.openSessionScoreboard();
+          this.showToast('Đã đặt lại bảng điểm phiên về 0!');
+        });
+
+        this.dom.assistantToggle.addEventListener('click', () => {
+          const isCollapsed = this.dom.assistantPanel.classList.toggle('collapsed');
+          this.dom.assistantArrow.textContent = isCollapsed ? '▶' : '▼';
+        });
+
+        this.dom.humanHand.addEventListener('pointerdown', (e) => {
+          const cardEl = e.target.closest('.card');
+          if (!cardEl) return;
+          const id = Number(cardEl.dataset.id);
+          this.isSwiping = true;
+          this.didSwipeMulti = false;
+          this.swipeStartCardId = id;
+          this.swipeTargetSelect = !this.selectedIds.has(id);
+          this.swipedCardIds = new Set([id]);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!this.isSwiping) return;
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const cardEl = el ? el.closest('#human-hand-container .card') : null;
+          if (!cardEl) return;
+          const id = Number(cardEl.dataset.id);
+
+          if (!this.swipedCardIds.has(id)) {
+            if (!this.didSwipeMulti) {
+              this.didSwipeMulti = true;
+              this.setCardSelection(this.swipeStartCardId, this.swipeTargetSelect, false);
+            }
+            this.swipedCardIds.add(id);
+            this.setCardSelection(id, this.swipeTargetSelect, true);
+          }
+        });
+
+        window.addEventListener('pointerup', () => {
+          if (!this.isSwiping) return;
+          const wasSingleTap = !this.didSwipeMulti && this.swipeStartCardId !== null;
+          const tappedId = this.swipeStartCardId;
+
+          this.isSwiping = false;
+          this.didSwipeMulti = false;
+          this.swipeStartCardId = null;
+          this.swipedCardIds.clear();
+
+          if (wasSingleTap) {
+            this.handleSingleCardTap(tappedId);
+          }
+        });
+      }
+
+      handleSingleCardTap(cardId) {
+        const hand = this.engine.players[0].hand;
+        const clickedCard = hand.find(c => c.id === cardId);
+        if (!clickedCard) return;
+
+        const isAlreadySelected = this.selectedIds.has(cardId);
+        const tableCombo = this.engine.tableCombo;
+        const T = GameEngine.COMBO_TYPES;
+
+        if (isAlreadySelected) {
+          this.setCardSelection(cardId, false, true);
+          return;
+        }
+
+        const isSmartType = tableCombo && (
+          tableCombo.type === T.PAIR ||
+          tableCombo.type === T.TRIPLE ||
+          tableCombo.type === T.STRAIGHT
+        );
+
+        if (this.selectedIds.size === 0 && isSmartType) {
+          const smartGroup = this.findSmartAutoSelectGroup(clickedCard, hand, tableCombo);
+          if (smartGroup && smartGroup.length > 1) {
+            this.selectedIds = new Set(smartGroup.map(c => c.id));
+            this.sound.playSelect();
+            this.renderHumanHand(false);
+            this.updateControlsState();
+            this.renderAssistant();
+            return;
+          }
+        }
+
+        this.setCardSelection(cardId, true, true);
+      }
+
+      findSmartAutoSelectGroup(clickedCard, hand, tableCombo) {
+        const T = GameEngine.COMBO_TYPES;
+        const sorted = [...hand].sort((a, b) => a.value - b.value);
+
+        if (tableCombo.type === T.PAIR) {
+          const sameRank = sorted.filter(c => c.rank === clickedCard.rank && c.id !== clickedCard.id);
+          for (const partner of sameRank) {
+            const combo = this.engine.analyzeCombo([clickedCard, partner]);
+            if (combo && this.engine.canBeat(combo, tableCombo)) {
+              return combo.cards;
+            }
+          }
+          return null;
+        }
+
+        if (tableCombo.type === T.TRIPLE) {
+          const sameRank = sorted.filter(c => c.rank === clickedCard.rank && c.id !== clickedCard.id);
+          if (sameRank.length >= 2) {
+            const combo = this.engine.analyzeCombo([clickedCard, sameRank[0], sameRank[1]]);
+            if (combo && this.engine.canBeat(combo, tableCombo)) {
+              return combo.cards;
+            }
+          }
+          return null;
+        }
+
+        if (tableCombo.type === T.STRAIGHT && clickedCard.rank < 12) {
+          const L = tableCombo.length;
+          const byRank = Array.from({ length: 12 }, (_, r) => sorted.filter(c => c.rank === r));
+
+          const tryBuildStraightFromStart = (startRank) => {
+            if (startRank < 0 || startRank + L - 1 > 11) return null;
+            const picked = [];
+            for (let r = startRank; r < startRank + L; r++) {
+              if (r === clickedCard.rank) {
+                picked.push(clickedCard);
+              } else {
+                const avail = byRank[r];
+                if (avail.length === 0) return null;
+                if (r === startRank + L - 1) {
+                  const winningTop = avail.find(c => c.value > tableCombo.power);
+                  picked.push(winningTop || avail[0]);
+                } else {
+                  picked.push(avail[0]);
+                }
+              }
+            }
+            const combo = this.engine.analyzeCombo(picked);
+            return (combo && this.engine.canBeat(combo, tableCombo)) ? combo.cards : null;
+          };
+
+          const fromStart = tryBuildStraightFromStart(clickedCard.rank);
+          if (fromStart) return fromStart;
+
+          for (let start = Math.max(0, clickedCard.rank - L + 1); start <= clickedCard.rank; start++) {
+            const attempt = tryBuildStraightFromStart(start);
+            if (attempt) return attempt;
+          }
+        }
+
+        return null;
+      }
+
+      setCardSelection(id, shouldSelect, refreshUI = true) {
+        if (shouldSelect) this.selectedIds.add(id);
+        else this.selectedIds.delete(id);
+        if (refreshUI) {
+          this.sound.playSelect();
+          this.renderHumanHand(false);
+          this.updateControlsState();
+          this.renderAssistant();
+        }
+      }
+
+      startNewMatch() {
+        if (this.botTimer) clearTimeout(this.botTimer);
+        this.selectedIds.clear();
+        this.renderedPlaySeq = -1;
+        this.clearTableArena();
+        this.engine.startNewGame();
+        this.sortMode = 'asc';
+        this.renderAll(true);
+
+        if (this.engine.instantWinInfo) {
+          const info = this.engine.instantWinInfo;
+          const winner = this.engine.players[info.winnerId];
+          this.sound.playWin();
+          this.showCenterBanner(`🎉 TỚI TRẮNG!\n${winner.name}: ${info.type}`, 2400);
+          setTimeout(() => this.showEndGameModal(info.winnerId), 1400);
+          return;
+        }
+
+        const starter = this.engine.players[this.engine.currentTurn];
+        if (this.engine.mustIncludeThreeSpades) {
+          this.showToast(`Ván đầu tiên: ${starter.name} cầm 3♠ đi trước!`);
+        } else {
+          this.showToast(`${starter.name} thắng ván trước nên đi trước tự do!`);
+        }
+
+        this.processNextTurn();
+      }
+
+      /** Xóa sạch hoàn toàn tất cả container bài trên bàn khi kết thúc vòng hoặc ván mới */
+      clearTableArena() {
+        this.dom.tableLayer.innerHTML = '';
+        this.renderedPlaySeq = -1;
+      }
+
+      toggleSort() {
+        const hand = this.engine.players[0].hand;
+        if (this.sortMode === 'asc') {
+          this.sortMode = 'group';
+          this.engine.players[0].hand = this.engine.smartGroupSort(hand);
+          this.showToast('Đã xếp theo Bộ (Sảnh / Đôi / Sám)');
+        } else {
+          this.sortMode = 'asc';
+          this.engine.players[0].hand = [...hand].sort((a, b) => a.value - b.value);
+          this.showToast('Đã xếp Tăng dần (3 → 2)');
+        }
+        this.sound.playSelect();
+        this.renderHumanHand(false);
+      }
+
+      applyHint() {
+        if (this.engine.gameOver || this.engine.currentTurn !== 0) {
+          this.showToast('Chưa tới lượt của bạn!');
+          return;
+        }
+        const hand = this.engine.players[0].hand;
+        const combos = this.engine.findAllPlayableCombos(hand, this.engine.tableCombo);
+        if (combos.length === 0) {
+          this.showToast('Không có bộ hợp lệ để chặn! Hãy bấm Bỏ lượt.');
+          return;
+        }
+        combos.sort((a, b) => {
+          if (this.engine.tableCombo === null && a.length !== b.length) return b.length - a.length;
+          return a.power - b.power;
+        });
+        this.selectedIds = new Set(combos[0].cards.map(c => c.id));
+        this.sound.playSelect();
+        this.renderHumanHand(false);
+        this.updateControlsState();
+        this.renderAssistant();
+      }
+
+      handleHumanPlay() {
+        if (this.engine.gameOver || this.engine.currentTurn !== 0) return;
+        const hand = this.engine.players[0].hand;
+        const selectedCards = hand.filter(c => this.selectedIds.has(c.id));
+        if (selectedCards.length === 0) {
+          this.showToast('Hãy chọn bài trước khi đánh!');
+          return;
+        }
+
+        const res = this.engine.playMove(0, selectedCards);
+        if (!res.ok) {
+          this.showToast(res.reason || 'Bộ bài không hợp lệ!');
+          return;
+        }
+
+        this.selectedIds.clear();
+        this.handleMoveEffects(0, res);
+      }
+
+      handleHumanPass() {
+        if (this.engine.gameOver || this.engine.currentTurn !== 0 || !this.engine.tableCombo) return;
+        const res = this.engine.passMove(0);
+        this.selectedIds.clear();
+        this.sound.playPass();
+        this.showPlayerBubble(0, 'Bỏ lượt', 'pass');
+        if (res.roundReset) {
+          this.clearTableArena();
+        }
+        this.renderAll(false);
+        this.processNextTurn();
+      }
+
+      processNextTurn() {
+        if (this.engine.gameOver) return;
+
+        if (this.engine.currentTurn === 0 && this.engine.players[0].passed) {
+          this.showToast('🔥 Bạn có 4 Đôi Thông! Có thể chặt không cần vòng!');
+        }
+
+        if (this.engine.currentTurn !== 0) {
+          const botId = this.engine.currentTurn;
+          const delay = this.engine.mustIncludeThreeSpades ? 500 : 720;
+          this.botTimer = setTimeout(() => {
+            if (this.engine.gameOver) return;
+            const chosenCards = this.botAI.decideMove(botId);
+            if (chosenCards) {
+              const res = this.engine.playMove(botId, chosenCards);
+              this.handleMoveEffects(botId, res);
+            } else {
+              const res = this.engine.passMove(botId);
+              this.sound.playPass();
+              this.showPlayerBubble(botId, 'Bỏ lượt', 'pass');
+              if (res.roundReset) {
+                this.clearTableArena();
+              }
+              this.renderAll(false);
+              this.processNextTurn();
+            }
+          }, delay);
+        }
+      }
+
+      handleMoveEffects(playerId, res) {
+        const T = GameEngine.COMBO_TYPES;
+        const isSpecialBomb =
+          res.combo.type === T.FOUR_OF_A_KIND ||
+          (res.combo.type === T.CONSECUTIVE_PAIRS && res.combo.numPairs >= 3);
+
+        if (res.cutInfo) {
+          this.sound.playBomb();
+          this.showCenterBanner(`💥 CHẶT ${res.cutInfo.label.toUpperCase()}!\n+${res.cutInfo.points} điểm từ ${res.cutInfo.victimName}`, 1800);
+          this.showPlayerBubble(playerId, `Chặt +${res.cutInfo.points}!`, 'bomb');
+        } else if (isSpecialBomb) {
+          this.sound.playBomb();
+          this.showPlayerBubble(playerId, res.combo.label, 'bomb');
+        } else {
+          this.sound.playCard();
+          this.showPlayerBubble(playerId, res.combo.label, '');
+        }
+
+        this.renderAll(false);
+
+        if (res.winnerId !== null) {
+          this.sound.playWin();
+          const winner = this.engine.players[res.winnerId];
+          this.showCenterBanner(`🏆 ${winner.name.toUpperCase()} VỀ NHẤT!`, 2000);
+          setTimeout(() => this.showEndGameModal(res.winnerId), 1100);
+          return;
+        }
+
+        this.processNextTurn();
+      }
+
+      renderAll(withDealAnim = false) {
+        this.renderSeats();
+        this.renderTableCenter();
+        this.renderHumanHand(withDealAnim);
+        this.updateControlsState();
+        this.renderAssistant();
+      }
+
+      renderSeats() {
+        this.engine.players.forEach(p => {
+          const scoreEl = document.getElementById(`score-${p.id}`);
+          if (scoreEl) {
+            scoreEl.textContent = `${p.score > 0 ? '+' : ''}${p.score} điểm`;
+            scoreEl.classList.toggle('neg', p.score < 0);
+          }
+
+          if (p.id === 0) {
+            const badge = document.getElementById('human-info-col');
+            badge.classList.toggle('is-turn', !this.engine.gameOver && this.engine.currentTurn === 0);
+            badge.classList.toggle('is-passed', p.passed && this.engine.tableCombo !== null);
+            return;
+          }
+
+          const seatEl = document.getElementById(`seat-${p.id}`);
+          const countEl = document.getElementById(`cards-count-${p.id}`);
+          seatEl.classList.toggle('is-turn', !this.engine.gameOver && this.engine.currentTurn === p.id);
+          seatEl.classList.toggle('is-passed', p.passed && this.engine.tableCombo !== null);
+          countEl.textContent = p.hand.length;
+          countEl.classList.toggle('danger-low', p.hand.length > 0 && p.hand.length <= 2);
+        });
+      }
+
+      /**
+       * Vẽ khu vực giữa bàn V3:
+       * - Nếu vòng đã kết thúc (tableCombo === null): dọn sạch hoàn toàn bài cũ & bài mới.
+       * - Nếu đang trong vòng và chỉ có người Bỏ lượt (playSequenceId không đổi): giữ nguyên DOM, không lặp/bay lại.
+       * - Nếu có nước đánh mới: tối đa 1 cụm bài lượt trước (khác ID) + 1 cụm bài lượt hiện tại.
+       */
+      renderTableCenter() {
+        const layer = this.dom.tableLayer;
+
+        // Kết thúc vòng / Bắt đầu vòng mới -> Xóa sạch toàn bộ lớp bài cũ lẫn mới
+        if (!this.engine.tableCombo || this.engine.lastPlayPlayerId === null) {
+          this.clearTableArena();
+          const turnOwner = this.engine.players[this.engine.currentTurn];
+          if (this.engine.mustIncludeThreeSpades) {
+            this.dom.tableHint.textContent = `Ván đầu tiên — ${turnOwner.name} phải đánh chứa 3♠`;
+          } else {
+            this.dom.tableHint.textContent = `Vòng mới — ${turnOwner.name} đi tự do`;
+          }
+          return;
+        }
+
+        // Chỉ cập nhật text lượt kế tiếp nếu là sự kiện Bỏ lượt (không tạo lại DOM bài trên bàn)
+        if (this.renderedPlaySeq === this.engine.playSequenceId) {
+          this.dom.tableHint.textContent = `Lượt kế tiếp: ${this.engine.players[this.engine.currentTurn].name}`;
+          return;
+        }
+
+        // Có nước đánh mới -> Dọn sạch và render đúng 1 lượt trước (nếu có) + 1 lượt hiện tại
+        layer.innerHTML = '';
+
+        const prev = this.engine.previousTablePlay;
+        if (prev && prev.playSeq !== this.engine.playSequenceId) {
+          const prevGroup = document.createElement('div');
+          prevGroup.className = 'played-group previous';
+
+          const prevTag = document.createElement('div');
+          prevTag.className = 'played-owner-tag';
+          prevTag.textContent = `${prev.ownerName} • ${prev.label}`;
+          prevGroup.appendChild(prevTag);
+
+          const prevRow = document.createElement('div');
+          prevRow.className = 'played-cards-row';
+          prev.cards.forEach(c => prevRow.appendChild(this.createCardElement(c, true)));
+          prevGroup.appendChild(prevRow);
+
+          layer.appendChild(prevGroup);
+        }
+
+        const ownerId = this.engine.lastPlayPlayerId;
+        const owner = this.engine.players[ownerId];
+        const currGroup = document.createElement('div');
+        currGroup.className = `played-group current from-seat-${ownerId}`;
+
+        const ownerTag = document.createElement('div');
+        ownerTag.className = 'played-owner-tag';
+        ownerTag.textContent = `${owner.name} • ${this.engine.tableCombo.label}`;
+        currGroup.appendChild(ownerTag);
+
+        const currRow = document.createElement('div');
+        currRow.className = 'played-cards-row';
+        this.engine.tableCombo.cards.forEach(c => currRow.appendChild(this.createCardElement(c, true)));
+        currGroup.appendChild(currRow);
+
+        layer.appendChild(currGroup);
+        this.renderedPlaySeq = this.engine.playSequenceId;
+
+        this.dom.tableHint.textContent = `Lượt kế tiếp: ${this.engine.players[this.engine.currentTurn].name}`;
+      }
+
+      renderHumanHand(withDealAnim = false) {
+        const container = this.dom.humanHand;
+        container.innerHTML = '';
+        const hand = this.engine.players[0].hand;
+
+        hand.forEach((card, idx) => {
+          const el = this.createCardElement(card, false);
+          if (this.selectedIds.has(card.id)) {
+            el.classList.add('selected');
+          }
+          if (withDealAnim) {
+            el.classList.add('deal-anim');
+            el.style.animationDelay = `${idx * 24}ms`;
+          }
+          container.appendChild(el);
+        });
+      }
+
+      createCardElement(card, isMini = false) {
+        const el = document.createElement('div');
+        el.className = `card${isMini ? ' mini' : ''}${card.isRed ? ' suit-red' : ''}`;
+        el.dataset.id = card.id;
+        el.innerHTML = `
+          <div class="card-corner">
+            <span class="card-rank">${card.rankName}</span>
+            <span class="card-suit-sm">${card.suitSymbol}</span>
+          </div>
+          <div class="card-center-suit">${card.suitSymbol}</div>
+        `;
+        return el;
+      }
+
+      updateControlsState() {
+        const isHumanTurn = !this.engine.gameOver && this.engine.currentTurn === 0;
+        const hand = this.engine.players[0].hand;
+        const selectedCards = hand.filter(c => this.selectedIds.has(c.id));
+        const selectedCombo = this.engine.analyzeCombo(selectedCards);
+
+        const passesThreeSpadeRule = !this.engine.mustIncludeThreeSpades || selectedCards.some(c => c.value === 0);
+        const canPlaySelected =
+          isHumanTurn &&
+          passesThreeSpadeRule &&
+          selectedCombo &&
+          this.engine.canBeat(selectedCombo, this.engine.tableCombo);
+
+        this.dom.btnPlay.disabled = !canPlaySelected;
+        this.dom.btnPlay.classList.toggle('ready', Boolean(canPlaySelected));
+        this.dom.btnPass.disabled = !isHumanTurn || !this.engine.tableCombo;
+        this.dom.btnHint.disabled = !isHumanTurn;
+      }
+
+      renderAssistant() {
+        const publicOpponents = this.engine.players
+          .filter(p => p.id !== 0)
+          .map(p => ({ id: p.id, name: p.name, cardCount: p.hand.length, passed: p.passed }));
+
+        const selectedCards = this.engine.players[0].hand.filter(c => this.selectedIds.has(c.id));
+
+        const data = this.assistant.analyze({
+          playerHand: this.engine.players[0].hand,
+          playedCards: this.engine.playedCards,
+          publicOpponents,
+          tableCombo: this.engine.tableCombo,
+          selectedCards,
+          engine: this.engine
+        });
+
+        const pigsTracker = data.highCardTracker[0];
+        this.dom.miniPigsSummary.innerHTML = pigsTracker.cards.map(c => {
+          const gone = c.status !== 'unknown' ? 'gone' : '';
+          const color = c.isRed ? 'red' : 'black';
+          return `<span class="mini-pig-dot ${color} ${gone}">${GameEngine.SUIT_SYMBOLS[c.suit]}</span>`;
+        }).join('');
+
+        this.dom.miniProbPill.textContent = `Chặn: ${data.blockProb}%`;
+        this.dom.pigsLeftBadge.textContent = `Còn ${pigsTracker.unknownCount} Heo ngoài bàn`;
+
+        this.dom.highCardTracker.innerHTML = data.highCardTracker.map(row => `
+          <div class="tracker-row">
+            <div class="tracker-rank-label">${row.rankName}</div>
+            <div class="tracker-cards">
+              ${row.cards.map(c => `
+                <div class="t-card ${c.isRed ? 'suit-red' : ''} ${c.status === 'played' ? 'is-played' : c.status === 'inhand' ? 'is-inhand' : ''}"
+                     title="${c.status === 'played' ? 'Đã đánh ra' : c.status === 'inhand' ? 'Trên tay bạn' : 'Chưa xuất hiện'}">
+                  ${c.label}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        this.dom.bombRiskBadge.textContent = data.potentialQuads > 0
+          ? `${data.potentialQuads} nguy cơ Tứ quý`
+          : (data.potential3Pairs >= 3 ? 'Nghi có 3 đôi thông' : 'Không còn Tứ quý');
+        this.dom.bombRiskBadge.style.color = data.potentialQuads > 0 ? '#f87171' : data.potential3Pairs >= 3 ? '#facc15' : '#4ade80';
+
+        this.dom.threatGrid.innerHTML = data.threatMap.map(cell => {
+          const dots = [0, 1, 2, 3].map(i =>
+            `<span class="t-dot ${i < cell.unseen ? `on ${cell.level}` : ''}"></span>`
+          ).join('');
+          return `
+            <div class="threat-cell level-${cell.level} ${cell.hasPlayed ? 'has-played' : ''}"
+                 title="Còn ${cell.unseen} lá ${cell.rankName} chưa xuất hiện">
+              <div class="threat-rank">${cell.rankName}</div>
+              <div class="threat-dots">${dots}</div>
+            </div>
+          `;
+        }).join('');
+
+        this.dom.oppMiniRow.innerHTML = publicOpponents.map(o => `
+          <div class="opp-mini-box">
+            <span>${o.name}</span>
+            <strong>${o.cardCount} lá</strong>
+          </div>
+        `).join('');
+
+        this.dom.probLabel.textContent = data.probContext === 'selected'
+          ? 'Tỷ lệ đối thủ chặn bài đang chọn:'
+          : (data.targetCombo ? 'Tỷ lệ đối thủ còn chặn bài trên bàn:' : 'Chọn bài để đo tỷ lệ bị chặn:');
+        this.dom.probValue.textContent = `${data.blockProb}%`;
+        this.dom.probFill.style.width = `${data.blockProb}%`;
+        this.dom.assistantTip.textContent = data.tip;
+      }
+
+      showEndGameModal(winnerId) {
+        const results = this.engine.finalizeRoundScores(winnerId);
+        this.renderSeats();
+
+        const winner = this.engine.players[winnerId];
+        this.dom.resultTitle.textContent = winnerId === 0
+          ? '🏆 CHÚC MỪNG! BẠN ĐÃ THẮNG VÁN NÀY!'
+          : `🃏 ${winner.name.toUpperCase()} ĐÃ THẮNG VÁN NÀY`;
+        this.dom.resultSubtitle.textContent = this.engine.instantWinInfo
+          ? `Tới trắng: ${this.engine.instantWinInfo.type} (Ván #${this.engine.roundNumber})`
+          : `Tổng kết Đếm lá Ván #${this.engine.roundNumber} • Điểm phiên được lưu`;
+
+        this.dom.resultTbody.innerHTML = results.map(r => {
+          const p = r.player;
+          const cardsHtml = p.hand.length === 0
+            ? '<span style="color:#4ade80; font-weight:700;">Hết bài (Về Nhất)</span>'
+            : `<div class="remaining-hand-mini">${p.hand.map(c =>
+                `<span class="chip-card ${c.isRed ? 'red' : ''}">${c.rankName}${c.suitSymbol}</span>`
+              ).join('')}</div>`;
+
+          const penaltyText = [];
+          if (r.cardLoss > 0) penaltyText.push(`-${r.cardLoss} lá`);
+          if (r.thoiNotes.length > 0) penaltyText.push(...r.thoiNotes);
+          if (p.cutBonus !== 0) penaltyText.push(`Chặt: ${p.cutBonus > 0 ? '+' : ''}${p.cutBonus}`);
+
+          const deltaClass = r.roundDelta >= 0 ? 'score-pos' : 'score-neg';
+          const deltaStr = r.roundDelta >= 0 ? `+${r.roundDelta}` : `${r.roundDelta}`;
+          const totalClass = p.score >= 0 ? 'score-pos' : 'score-neg';
+          const totalStr = p.score >= 0 ? `+${p.score}` : `${p.score}`;
+
+          return `
+            <tr>
+              <td><strong>${p.name}</strong></td>
+              <td>${cardsHtml}</td>
+              <td style="font-size:11px; color:#cbd5e1;">${penaltyText.length ? penaltyText.join('<br>') : '—'}</td>
+              <td class="${deltaClass}">${deltaStr}</td>
+              <td class="${totalClass}">${totalStr}</td>
+            </tr>
+          `;
+        }).join('');
+
+        this.dom.resultModal.classList.add('open');
+      }
+
+      openSessionScoreboard() {
+        if (this.engine.gameOver && this.engine.lastRoundResults) {
+          this.dom.resultModal.classList.add('open');
+          return;
+        }
+        this.dom.resultTitle.textContent = '🏆 Bảng Điểm Tích Lũy Phiên Chơi';
+        this.dom.resultSubtitle.textContent = `Đang ở Ván #${this.engine.roundNumber} • Tự động lưu suốt phiên`;
+        const sortedPlayers = [...this.engine.players].sort((a, b) => b.score - a.score);
+        this.dom.resultTbody.innerHTML = sortedPlayers.map((p, idx) => {
+          const totalClass = p.score >= 0 ? 'score-pos' : 'score-neg';
+          const totalStr = p.score > 0 ? `+${p.score}` : `${p.score}`;
+          return `
+            <tr>
+              <td><strong>#${idx + 1} ${p.name}</strong></td>
+              <td style="color:#94a3b8;">Đang giữ ${p.hand.length} lá</td>
+              <td style="font-size:11px; color:#cbd5e1;">Chặt trong ván: ${p.cutBonus > 0 ? '+' : ''}${p.cutBonus}</td>
+              <td>—</td>
+              <td class="${totalClass}">${totalStr}</td>
+            </tr>
+          `;
+        }).join('');
+        this.dom.resultModal.classList.add('open');
+      }
+
+      showPlayerBubble(playerId, text, type = '') {
+        const bubble = document.getElementById(`status-${playerId}`);
+        if (!bubble) return;
+        bubble.textContent = text;
+        bubble.className = `status-bubble show ${type}`;
+        clearTimeout(bubble._timer);
+        bubble._timer = setTimeout(() => {
+          bubble.classList.remove('show');
+        }, 1600);
+      }
+
+      showCenterBanner(text, duration = 1600) {
+        this.dom.centerBanner.innerHTML = text.replace('\n', '<br>');
+        this.dom.centerBanner.classList.add('show');
+        clearTimeout(this.dom.centerBanner._timer);
+        this.dom.centerBanner._timer = setTimeout(() => {
+          this.dom.centerBanner.classList.remove('show');
+        }, duration);
+      }
+
+      showToast(msg) {
+        this.dom.toast.textContent = msg;
+        this.dom.toast.classList.add('show');
+        clearTimeout(this.dom.toast._timer);
+        this.dom.toast._timer = setTimeout(() => {
+          this.dom.toast.classList.remove('show');
+        }, 2300);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.tlmnApp = new UIManager();
+    });
+  </script>
+</body>
+</html>
