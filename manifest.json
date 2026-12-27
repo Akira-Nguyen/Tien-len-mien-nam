@@ -1,23 +1,31 @@
 {
+  "id": "./",
   "name": "Tiến Lên Miền Nam - Trợ Lý Trí Nhớ",
   "short_name": "Tiến Lên Pro",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0b121c",
   "theme_color": "#0b121c",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='512' height='512' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230b121c'/%3E%3Crect x='24' y='24' width='464' height='464' rx='90' fill='none' stroke='%23f5c542' stroke-width='16'/%3E%3Ctext x='256' y='345' font-size='280' text-anchor='middle' fill='%23f5c542'%3E%E2%99%A0%3C/text%3E%3C/svg%3E",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='192' height='192' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230b121c'/%3E%3Crect x='24' y='24' width='464' height='464' rx='90' fill='none' stroke='%23f5c542' stroke-width='16'/%3E%3Ctext x='256' y='345' font-size='280' text-anchor='middle' fill='%23f5c542'%3E%E2%99%A0%3C/text%3E%3C/svg%3E",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
